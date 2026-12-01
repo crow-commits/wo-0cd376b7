@@ -1,0 +1,761 @@
+'use strict';
+
+(function () {
+  var FIXED = 'A strategic partner that creates, connects, and grows brands through experiences, sponsorships, and high-impact campaigns.';
+  var reduced = window.GlacierSnow && window.GlacierSnow.reduced;
+  var model = null;
+  var token = '';
+  var busy = false;
+  var drag = null;
+  var pollTimer = 0;
+  var typeTimer = 0;
+  var round2Seen = false;
+
+  var plaque = document.getElementById('plaque');
+  var fog = document.getElementById('fog');
+  var defBody = document.getElementById('def-body');
+  var card = document.getElementById('card');
+  var stamp = document.getElementById('stamp');
+  var toast = document.getElementById('toast');
+
+  function $(id) { return document.getElementById(id); }
+
+  function tokenFromPath() {
+    var parts = location.pathname.split('/').filter(Boolean);
+    if (parts[0] !== 'p' || parts.length !== 2) return '';
+    return parts[1];
+  }
+
+  function api(path, options) {
+    var headers = { Authorization: 'Bearer ' + token };
+    if (options && options.body) headers['Content-Type'] = 'application/json';
+    return fetch(path, {
+      method: options && options.method ? options.method : 'GET',
+      headers: headers,
+      body: options && options.body ? JSON.stringify(options.body) : undefined,
+    }).then(function (res) {
+      if (res.status === 404) {
+        var missing = new Error('missing');
+        missing.status = 404;
+        throw missing;
+      }
+      return res.text().then(function (text) {
+        var data = text ? JSON.parse(text) : null;
+        if (!res.ok) {
+          var err = new Error('bad');
+          err.status = res.status;
+          err.body = data;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { toast.hidden = true; }, 3200);
+  }
+
+  function setScreen(name) {
+    ['loading', 'bad', 'offline', 'start', 'round2', 'play', 'result', 'team'].forEach(function (id) {
+      var node = $('screen-' + id);
+      if (node) node.hidden = id !== name;
+    });
+    document.body.dataset.screen = name;
+    document.body.dataset.ready = '1';
+  }
+
+  function clarityFor(answered, weather) {
+    if (weather === 'clear') return 1;
+    if (weather === 'whiteout') return 0;
+    var t = answered / 60;
+    return Math.pow(t, 1.15) * 0.82;
+  }
+
+  function setWeather(mode, answered) {
+    document.body.dataset.weather = mode;
+    var clarity = clarityFor(answered || 0, mode);
+    window.GlacierSnow.setClarity(clarity);
+    if (mode === 'whiteout') {
+      plaque.hidden = false;
+      sizeFog();
+    } else if (mode === 'clear') {
+      plaque.hidden = false;
+      fog.hidden = true;
+      plaque.classList.add('rise');
+    } else {
+      plaque.hidden = true;
+      fog.hidden = true;
+    }
+  }
+
+  function sizeFog() {
+    if (document.body.dataset.weather !== 'whiteout' || plaque.hidden) {
+      fog.hidden = true;
+      return;
+    }
+    fog.hidden = false;
+    var page = document.querySelector('.page');
+    var bottom = plaque.getBoundingClientRect().bottom - page.getBoundingClientRect().top;
+    fog.style.height = Math.max(0, bottom + 10) + 'px';
+  }
+
+  function typeText(text) {
+    clearTimeout(typeTimer);
+    defBody.dataset.reveal = 'typing';
+    if (reduced) {
+      defBody.textContent = text;
+      defBody.dataset.reveal = 'done';
+      return;
+    }
+    defBody.textContent = '';
+    var i = 0;
+    function step() {
+      i += 1;
+      defBody.textContent = text.slice(0, i);
+      if (i < text.length) typeTimer = setTimeout(step, 16);
+      else defBody.dataset.reveal = 'done';
+    }
+    typeTimer = setTimeout(step, 680);
+  }
+
+  function showDefinition(line, animate) {
+    plaque.hidden = false;
+    if (!animate || reduced) {
+      defBody.textContent = line;
+      defBody.dataset.reveal = 'done';
+      return;
+    }
+    typeText(line);
+  }
+
+  function avatar(id, initials) {
+    var node = document.createElement('span');
+    node.className = 'avatar ' + id;
+    node.textContent = initials;
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function renderRoster() {
+    var root = $('roster');
+    clearNode(root);
+    model.roster.forEach(function (person) {
+      var row = document.createElement('div');
+      row.className = 'who' + (person.you ? ' you' : '');
+      row.appendChild(avatar(person.id, person.initials));
+      var name = document.createElement('div');
+      var strong = document.createElement('div');
+      strong.className = 'name';
+      strong.textContent = person.name;
+      name.appendChild(strong);
+      if (person.you) {
+        var tag = document.createElement('span');
+        tag.className = 'you-tag';
+        tag.textContent = 'You';
+        name.appendChild(tag);
+      }
+      row.appendChild(name);
+      var pill = document.createElement('span');
+      pill.className = 'pill' + (person.finished ? ' done' : '');
+      pill.textContent = person.finished ? 'Finished' : (person.started ? 'Playing' : 'Not yet');
+      row.appendChild(pill);
+      root.appendChild(row);
+    });
+  }
+
+  function optionClass(name) {
+    if (name.length > 36) return 'opt xlong';
+    if (name.length > 20) return 'opt long';
+    return 'opt';
+  }
+
+  function renderDashes(index) {
+    var root = $('dashes');
+    clearNode(root);
+    for (var i = 1; i <= 30; i++) {
+      var mark = document.createElement('i');
+      if (i < index) mark.className = 'on';
+      else if (i === index) mark.className = 'now';
+      root.appendChild(mark);
+    }
+  }
+
+  function fillCard(info) {
+    $('round-label').textContent = 'Round ' + info.round;
+    $('count-label').textContent = info.index + '/' + info.of;
+    $('who-label').textContent = model.you.name;
+    $('card-no-left').textContent = 'Card #' + info.number;
+    $('card-no-right').textContent = 'Card #' + info.number;
+    $('opt-left').textContent = info.left;
+    $('opt-left').className = optionClass(info.left);
+    $('opt-right').textContent = info.right;
+    $('opt-right').className = optionClass(info.right);
+    card.setAttribute('aria-label', 'Left, ' + info.left + '. Right, ' + info.right + '.');
+    document.body.dataset.card = String(info.number);
+    renderDashes(info.index);
+    card.style.transition = 'none';
+    card.style.transform = '';
+    card.style.opacity = '0';
+    stamp.style.opacity = '0';
+    stamp.classList.remove('on-left', 'on-right');
+    card.classList.remove('lean-left', 'lean-right');
+    if (reduced) {
+      card.style.opacity = '1';
+      return;
+    }
+    card.style.transform = 'translateY(14px) scale(0.985)';
+    requestAnimationFrame(function () {
+      card.style.transition = 'transform 240ms ease, opacity 240ms ease';
+      card.style.transform = '';
+      card.style.opacity = '1';
+    });
+  }
+
+  function renderBars() {
+    var list = $('bars');
+    clearNode(list);
+    (model.topWords || []).forEach(function (word) {
+      var row = document.createElement('li');
+      row.className = 'bar-row rank-' + word.rank;
+      var top = document.createElement('div');
+      top.className = 'bar-top';
+      var rank = document.createElement('span');
+      rank.className = 'bar-rank';
+      rank.textContent = word.rank < 10 ? '0' + word.rank : String(word.rank);
+      var label = document.createElement('p');
+      label.className = 'bar-word';
+      label.textContent = word.word;
+      var pts = document.createElement('span');
+      pts.className = 'pts';
+      var bold = document.createElement('b');
+      bold.textContent = String(word.points);
+      pts.appendChild(bold);
+      pts.appendChild(document.createTextNode(' / ' + word.max + ' pts'));
+      top.appendChild(rank);
+      top.appendChild(label);
+      top.appendChild(pts);
+      var track = document.createElement('div');
+      track.className = 'track';
+      var fill = document.createElement('div');
+      fill.className = 'fill';
+      fill.style.setProperty('--w', Math.max(4, Math.round((word.points / word.max) * 100)) + '%');
+      track.appendChild(fill);
+      row.appendChild(top);
+      row.appendChild(track);
+      list.appendChild(row);
+      requestAnimationFrame(function () { fill.classList.add('go'); });
+    });
+  }
+
+  function waitingCopy() {
+    var names = model.roster.filter(function (person) {
+      return !person.finished && !person.you;
+    }).map(function (person) { return person.name; });
+    if (!names.length) return '';
+    if (names.length === 1) return 'Waiting for ' + names[0] + '.';
+    return 'Waiting for ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.';
+  }
+
+  function updateTeamButton() {
+    var button = $('team-btn');
+    var note = $('waiting');
+    if (model.allFinished) {
+      button.disabled = false;
+      button.textContent = '';
+      button.appendChild(document.createTextNode('See team alignment '));
+      var arrow = document.createElement('span');
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '→';
+      button.appendChild(arrow);
+      note.hidden = true;
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Waiting for everyone';
+    note.hidden = false;
+    note.textContent = waitingCopy();
+  }
+
+  function stopPoll() {
+    clearTimeout(pollTimer);
+  }
+
+  function poll() {
+    stopPoll();
+    if (document.body.dataset.screen !== 'result' || !model || model.allFinished) return;
+    pollTimer = setTimeout(function () {
+      api('/api/me').then(function (next) {
+        model = next;
+        if (document.body.dataset.screen !== 'result') return;
+        updateTeamButton();
+        if (!model.allFinished) poll();
+      }).catch(function () {
+        if (document.body.dataset.screen === 'result') poll();
+      });
+    }, 3000);
+  }
+
+  function shareOf(id) {
+    var team = model.team;
+    if (team.sharedAll.some(function (word) { return word.id === id; })) return 3;
+    if (team.sharedTwo.some(function (word) { return word.id === id; })) return 2;
+    return 1;
+  }
+
+  function faces(ids) {
+    var wrap = document.createElement('div');
+    wrap.className = 'faces';
+    model.roster.forEach(function (person) {
+      if (ids.indexOf(person.id) === -1) return;
+      wrap.appendChild(avatar(person.id, person.initials));
+    });
+    return wrap;
+  }
+
+  function renderWords(root) {
+    clearNode(root);
+    var team = model.team;
+    var mobile = document.createElement('div');
+    mobile.className = 'mobile-words';
+
+    var legend = document.createElement('div');
+    legend.className = 'legend';
+    [['d3', 'All three'], ['d2', 'Two'], ['d1', 'One']].forEach(function (item) {
+      var span = document.createElement('span');
+      var mark = document.createElement('i');
+      mark.className = item[0];
+      span.appendChild(mark);
+      span.appendChild(document.createTextNode(item[1]));
+      legend.appendChild(span);
+    });
+    mobile.appendChild(legend);
+
+    var label = document.createElement('p');
+    label.className = 'group-label';
+    label.textContent = "Each person's five";
+    mobile.appendChild(label);
+
+    var people = document.createElement('div');
+    people.className = 'people';
+    team.players.forEach(function (person) {
+      var card = document.createElement('article');
+      card.className = 'person';
+      var head = document.createElement('header');
+      head.appendChild(avatar(person.id, person.initials));
+      head.appendChild(document.createTextNode(person.name));
+      card.appendChild(head);
+      var list = document.createElement('ul');
+      person.topWords.forEach(function (word) {
+        var li = document.createElement('li');
+        var dot = document.createElement('i');
+        dot.className = 'dot s' + shareOf(word.id);
+        li.appendChild(dot);
+        li.appendChild(document.createTextNode(word.word));
+        list.appendChild(li);
+      });
+      card.appendChild(list);
+      people.appendChild(card);
+    });
+    mobile.appendChild(people);
+
+    function group(title, words, kind) {
+      if (!words.length) return;
+      var heading = document.createElement('p');
+      heading.className = 'group-label';
+      var name = document.createElement('span');
+      name.textContent = title;
+      var count = document.createElement('span');
+      count.textContent = words.length + (words.length === 1 ? ' word' : ' words');
+      heading.appendChild(name);
+      heading.appendChild(count);
+      mobile.appendChild(heading);
+      var grid = document.createElement('div');
+      grid.className = kind === 'all' ? 'ink-grid' : (kind === 'one' ? 'solo-grid' : '');
+      words.forEach(function (word) {
+        if (kind === 'all') {
+          var tile = document.createElement('article');
+          tile.className = 'ink-word';
+          var h = document.createElement('h3');
+          h.textContent = word.word;
+          tile.appendChild(h);
+          tile.appendChild(faces(word.who));
+          grid.appendChild(tile);
+        } else if (kind === 'two') {
+          var row = document.createElement('div');
+          row.className = 'pair';
+          var w = document.createElement('p');
+          w.className = 'word';
+          w.textContent = word.word;
+          row.appendChild(w);
+          row.appendChild(faces(word.who));
+          grid.appendChild(row);
+        } else {
+          var solo = document.createElement('div');
+          solo.className = 'solo';
+          var sw = document.createElement('p');
+          sw.className = 'word';
+          sw.textContent = word.word;
+          solo.appendChild(sw);
+          solo.appendChild(faces(word.who));
+          grid.appendChild(solo);
+        }
+      });
+      mobile.appendChild(grid);
+    }
+
+    group('Shared by all three', team.sharedAll, 'all');
+    group('Shared by two', team.sharedTwo, 'two');
+    group('Only one person', team.onlyOne, 'one');
+    root.appendChild(mobile);
+
+    var desktop = document.createElement('div');
+    desktop.className = 'desktop-matrix';
+    var table = document.createElement('table');
+    table.className = 'matrix';
+    var thead = document.createElement('thead');
+    var hr = document.createElement('tr');
+    var corner = document.createElement('th');
+    corner.textContent = 'Word alignment';
+    hr.appendChild(corner);
+    team.players.forEach(function (person) {
+      var th = document.createElement('th');
+      th.className = 'who-head';
+      th.appendChild(avatar(person.id, person.initials));
+      th.appendChild(document.createTextNode(' ' + person.name));
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = document.createElement('tbody');
+
+    function addGroup(title, words) {
+      if (!words.length) return;
+      var tr = document.createElement('tr');
+      tr.className = 'group-row';
+      var td = document.createElement('td');
+      td.colSpan = 4;
+      td.textContent = title + ' · ' + words.length;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      words.forEach(function (word) {
+        var row = document.createElement('tr');
+        var th = document.createElement('th');
+        th.className = 'matrix-word';
+        th.textContent = word.word;
+        row.appendChild(th);
+        team.players.forEach(function (person) {
+          var cell = document.createElement('td');
+          var rank = word.ranks[person.id];
+          var badge = document.createElement('span');
+          if (rank) {
+            badge.className = 'rank ' + person.id;
+            badge.textContent = String(rank);
+          } else {
+            badge.className = 'rank empty';
+          }
+          cell.appendChild(badge);
+          row.appendChild(cell);
+        });
+        tbody.appendChild(row);
+      });
+    }
+    addGroup('Shared by all three', team.sharedAll);
+    addGroup('Shared by two', team.sharedTwo);
+    addGroup('Only one person', team.onlyOne);
+    table.appendChild(tbody);
+    desktop.appendChild(table);
+    root.appendChild(desktop);
+  }
+
+  function renderCards(root) {
+    clearNode(root);
+    var team = model.team;
+    function block(title, detail, cards) {
+      var wrap = document.createElement('section');
+      wrap.className = 'agree-block';
+      var heading = document.createElement('p');
+      heading.className = 'group-label';
+      var name = document.createElement('span');
+      name.textContent = title;
+      var extra = document.createElement('span');
+      extra.textContent = detail;
+      heading.appendChild(name);
+      heading.appendChild(extra);
+      wrap.appendChild(heading);
+      if (!cards.length) {
+        var empty = document.createElement('p');
+        empty.className = 'fine';
+        empty.textContent = 'None.';
+        wrap.appendChild(empty);
+      }
+      cards.forEach(function (item) {
+        var article = document.createElement('article');
+        article.className = 'card-result';
+        var top = document.createElement('div');
+        top.className = 'topline';
+        var leftMeta = document.createElement('span');
+        leftMeta.textContent = '#' + item.number + ' · Round ' + item.round + ' · ' + item.index + '/' + item.of;
+        var score = document.createElement('span');
+        var leftN = item.left.players.length;
+        var rightN = item.right.players.length;
+        var hi = Math.max(leftN, rightN);
+        var lo = Math.min(leftN, rightN);
+        score.textContent = hi + ' – ' + lo;
+        top.appendChild(leftMeta);
+        top.appendChild(score);
+        article.appendChild(top);
+        var mini = document.createElement('div');
+        mini.className = 'mini';
+        ['left', 'right'].forEach(function (side) {
+          var cell = document.createElement('div');
+          var chosen = item[side].players.length > 0;
+          cell.className = 'side' + (chosen ? ' chosen' : ' quiet');
+          var nm = document.createElement('div');
+          nm.className = 'name';
+          nm.textContent = item[side].name;
+          cell.appendChild(nm);
+          if (chosen) cell.appendChild(faces(item[side].players));
+          mini.appendChild(cell);
+        });
+        article.appendChild(mini);
+        wrap.appendChild(article);
+      });
+      root.appendChild(wrap);
+    }
+    block('Biggest agreements', '3 of 3 chose the same', team.agreements);
+    block('Biggest splits', '2 vs 1', team.splits);
+  }
+
+  function showTeam() {
+    if (!model || !model.allFinished || !model.team) return;
+    stopPoll();
+    setWeather('clear', 60);
+    showDefinition(model.team.definitionLine, true);
+    $('team-meta').textContent = 'All three finished · 60 cards each · both rounds';
+    renderWords($('pane-words'));
+    renderCards($('pane-cards'));
+    setScreen('team');
+    if (location.hash !== '#team') history.replaceState(null, '', location.pathname + '#team');
+    sizeFog();
+  }
+
+  function showResult() {
+    setWeather('clear', 60);
+    showDefinition(model.definitionLine, true);
+    var meta = $('result-meta');
+    meta.textContent = 'Both rounds done · 60 of 60 · ' + model.you.name + ' · Private';
+    renderBars();
+    updateTeamButton();
+    setScreen('result');
+    poll();
+  }
+
+  function showPlay() {
+    stopPoll();
+    setWeather('play', model.answered);
+    if (model.card) fillCard(model.card);
+    setScreen('play');
+  }
+
+  function render() {
+    if (!model) return;
+    if (model.phase === 'result') {
+      if (location.hash === '#team' && model.allFinished) showTeam();
+      else showResult();
+      return;
+    }
+    if (model.phase === 'round2' && !round2Seen) {
+      setWeather('play', model.answered);
+      setScreen('round2');
+      return;
+    }
+    if (model.phase === 'start') {
+      setWeather('whiteout', 0);
+      showDefinition(FIXED, false);
+      renderRoster();
+      setScreen('start');
+      sizeFog();
+      return;
+    }
+    showPlay();
+  }
+
+  function resetDragVisual() {
+    drag = null;
+    card.style.transition = reduced ? 'none' : 'transform 180ms ease';
+    card.style.transform = '';
+    stamp.style.opacity = '0';
+    stamp.classList.remove('on-left', 'on-right');
+    card.classList.remove('lean-left', 'lean-right');
+  }
+
+  function choose(side) {
+    if (busy || document.body.dataset.screen !== 'play' || !model || !model.card) return;
+    if (side !== 'left' && side !== 'right') return;
+    busy = true;
+    var cardNumber = model.card.number;
+    $('choose-left').disabled = true;
+    $('choose-right').disabled = true;
+    var fly = reduced ? Promise.resolve() : new Promise(function (resolve) {
+      card.style.transition = 'transform 220ms ease';
+      var dir = side === 'left' ? -1 : 1;
+      card.style.transform = 'translateX(' + (dir * 115) + '%) rotate(' + (dir * 10) + 'deg)';
+      setTimeout(resolve, 210);
+    });
+    Promise.all([
+      fly,
+      api('/api/pick', { method: 'POST', body: { card: cardNumber, side: side } }),
+    ]).then(function (results) {
+      model = results[1];
+      round2Seen = false;
+      render();
+    }).catch(function (err) {
+      resetDragVisual();
+      if (err.status === 404) {
+        setScreen('bad');
+        return;
+      }
+      api('/api/me').then(function (fresh) {
+        model = fresh;
+        render();
+        if (!fresh.card || fresh.card.number === cardNumber) {
+          showToast('Could not save that pick. Try again.');
+        }
+      }).catch(function () {
+        showToast('Could not save that pick. Try again.');
+      });
+    }).then(function () {
+      busy = false;
+      $('choose-left').disabled = false;
+      $('choose-right').disabled = false;
+    });
+  }
+
+  card.addEventListener('pointerdown', function (event) {
+    if (busy || document.body.dataset.screen !== 'play') return;
+    if (event.button !== undefined && event.button !== 0) return;
+    drag = {
+      id: event.pointerId,
+      x: event.clientX,
+      rect: card.getBoundingClientRect(),
+      moved: false,
+    };
+    try { card.setPointerCapture(event.pointerId); } catch (err) {}
+  });
+
+  card.addEventListener('pointermove', function (event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    var dx = event.clientX - drag.x;
+    if (Math.abs(dx) > 8) drag.moved = true;
+    var rot = Math.max(-8, Math.min(8, dx / 20));
+    card.style.transition = 'none';
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + rot + 'deg)';
+    var side = dx < 0 ? 'left' : 'right';
+    var mag = Math.abs(dx);
+    stamp.style.opacity = String(Math.max(0, Math.min(1, (mag - 20) / 64)));
+    stamp.classList.toggle('on-left', side === 'left' && mag > 16);
+    stamp.classList.toggle('on-right', side === 'right' && mag > 16);
+    card.classList.toggle('lean-left', dx < -10);
+    card.classList.toggle('lean-right', dx > 10);
+    drag.dx = dx;
+  });
+
+  function finishPointer(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    var dx = drag.dx || 0;
+    var moved = drag.moved;
+    var rect = drag.rect;
+    drag = null;
+    var threshold = Math.max(72, rect.width * 0.2);
+    if (Math.abs(dx) >= threshold) {
+      choose(dx < 0 ? 'left' : 'right');
+      return;
+    }
+    if (!moved) {
+      var mid = rect.left + rect.width / 2;
+      choose(event.clientX < mid ? 'left' : 'right');
+      return;
+    }
+    resetDragVisual();
+  }
+  card.addEventListener('pointerup', finishPointer);
+  card.addEventListener('pointercancel', function (event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    resetDragVisual();
+  });
+
+  $('choose-left').addEventListener('click', function () { choose('left'); });
+  $('choose-right').addEventListener('click', function () { choose('right'); });
+  window.addEventListener('keydown', function (event) {
+    if (event.repeat) return;
+    if (document.body.dataset.screen !== 'play') return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      choose('left');
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      choose('right');
+    }
+  });
+
+  $('start-round1').addEventListener('click', function () {
+    round2Seen = false;
+    showPlay();
+  });
+  $('start-round2').addEventListener('click', function () {
+    round2Seen = true;
+    showPlay();
+  });
+  $('team-btn').addEventListener('click', function () {
+    if (model && model.allFinished) showTeam();
+  });
+  $('tab-words').addEventListener('click', function () {
+    $('tab-words').classList.add('on');
+    $('tab-words').setAttribute('aria-selected', 'true');
+    $('tab-cards').classList.remove('on');
+    $('tab-cards').setAttribute('aria-selected', 'false');
+    $('pane-words').hidden = false;
+    $('pane-cards').hidden = true;
+  });
+  $('tab-cards').addEventListener('click', function () {
+    $('tab-cards').classList.add('on');
+    $('tab-cards').setAttribute('aria-selected', 'true');
+    $('tab-words').classList.remove('on');
+    $('tab-words').setAttribute('aria-selected', 'false');
+    $('pane-cards').hidden = false;
+    $('pane-words').hidden = true;
+  });
+
+function showBlocked(which) {
+    setWeather('whiteout', 0);
+    plaque.hidden = true;
+    fog.hidden = true;
+    setScreen(which);
+  }
+
+  window.addEventListener('resize', sizeFog);
+  var mark = document.querySelector('.wordmark');
+  if (mark) mark.addEventListener('load', sizeFog);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeFog);
+
+  token = tokenFromPath();
+  if (!token) {
+    showBlocked('bad');
+  } else {
+    setScreen('loading');
+    window.GlacierSnow.setClarity(0);
+    api('/api/me').then(function (data) {
+      model = data;
+      render();
+    }).catch(function (err) {
+      showBlocked(err.status === 404 ? 'bad' : 'offline');
+    });
+  }
+})();

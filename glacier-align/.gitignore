@@ -1,0 +1,6 @@
+# Tokens, picks, and personal links. Never commit.
+data/
+*.tmp
+
+# Test runner only. The game server has no dependencies.
+node_modules/

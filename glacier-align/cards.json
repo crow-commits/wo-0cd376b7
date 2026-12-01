@@ -1,0 +1,1082 @@
+{
+  "title": "Glacier Align Test: 60 cards",
+  "status": "Draft for Jordan and Crow to edit. Not final.",
+  "prepared": "Dec 1, 2026, ET",
+  "notes": "Round 1 is cards 1-30. Round 2 is cards 31-60. Each card is a this-or-that pair. Each option is tagged with two hidden trait words from the trait list. Traits are balanced at 12 uses each. Cards and traits are a first draft only.",
+  "traits": [
+    "powder",
+    "concrete",
+    "fresh",
+    "mysterious",
+    "elevated",
+    "raw",
+    "global",
+    "spectacle",
+    "cult",
+    "street",
+    "artisan",
+    "athletic",
+    "anonymity",
+    "warm",
+    "electric",
+    "culture",
+    "editorial",
+    "intimate",
+    "mainstream",
+    "nocturnal"
+  ],
+  "trait_counts": {
+    "powder": 12,
+    "concrete": 12,
+    "fresh": 12,
+    "mysterious": 12,
+    "elevated": 12,
+    "raw": 12,
+    "global": 12,
+    "spectacle": 12,
+    "cult": 12,
+    "street": 12,
+    "artisan": 12,
+    "athletic": 12,
+    "anonymity": 12,
+    "warm": 12,
+    "electric": 12,
+    "culture": 12,
+    "editorial": 12,
+    "intimate": 12,
+    "mainstream": 12,
+    "nocturnal": 12
+  },
+  "rounds": [
+    {
+      "name": "Round 1",
+      "cards": [
+        {
+          "number": 1,
+          "left": {
+            "name": "World Cup",
+            "traits": [
+              "global",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "Super Bowl",
+            "traits": [
+              "spectacle",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 2,
+          "left": {
+            "name": "Sushi",
+            "traits": [
+              "fresh",
+              "artisan"
+            ]
+          },
+          "right": {
+            "name": "Tiramisu",
+            "traits": [
+              "warm",
+              "intimate"
+            ]
+          }
+        },
+        {
+          "number": 3,
+          "left": {
+            "name": "A Tokyo backstreet",
+            "traits": [
+              "concrete",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "Aspen at dusk",
+            "traits": [
+              "powder",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 4,
+          "left": {
+            "name": "X Games",
+            "traits": [
+              "athletic",
+              "raw"
+            ]
+          },
+          "right": {
+            "name": "Coachella",
+            "traits": [
+              "culture",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 5,
+          "left": {
+            "name": "Salomon",
+            "traits": [
+              "powder",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "New Balance",
+            "traits": [
+              "cult",
+              "street"
+            ]
+          }
+        },
+        {
+          "number": 6,
+          "left": {
+            "name": "A mountain hut",
+            "traits": [
+              "intimate",
+              "powder"
+            ]
+          },
+          "right": {
+            "name": "A city corner suite",
+            "traits": [
+              "concrete",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 7,
+          "left": {
+            "name": "Natural wine",
+            "traits": [
+              "artisan",
+              "mysterious"
+            ]
+          },
+          "right": {
+            "name": "A dirty martini",
+            "traits": [
+              "nocturnal",
+              "culture"
+            ]
+          }
+        },
+        {
+          "number": 8,
+          "left": {
+            "name": "A warehouse DJ set",
+            "traits": [
+              "spectacle",
+              "raw"
+            ]
+          },
+          "right": {
+            "name": "A small jazz room",
+            "traits": [
+              "intimate",
+              "nocturnal"
+            ]
+          }
+        },
+        {
+          "number": 9,
+          "left": {
+            "name": "Worn-in boots",
+            "traits": [
+              "raw",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "Clean white sneakers",
+            "traits": [
+              "fresh",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 10,
+          "left": {
+            "name": "Mexico City",
+            "traits": [
+              "culture",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "Reykjavik",
+            "traits": [
+              "mysterious",
+              "global"
+            ]
+          }
+        },
+        {
+          "number": 11,
+          "left": {
+            "name": "The quiet stylist",
+            "traits": [
+              "cult",
+              "anonymity"
+            ]
+          },
+          "right": {
+            "name": "The cult chef",
+            "traits": [
+              "artisan",
+              "warm"
+            ]
+          }
+        },
+        {
+          "number": 12,
+          "left": {
+            "name": "College football Saturday",
+            "traits": [
+              "warm",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "A midweek European night match",
+            "traits": [
+              "culture",
+              "nocturnal"
+            ]
+          }
+        },
+        {
+          "number": 13,
+          "left": {
+            "name": "Arc'teryx",
+            "traits": [
+              "athletic",
+              "powder"
+            ]
+          },
+          "right": {
+            "name": "Stone Island",
+            "traits": [
+              "cult",
+              "street"
+            ]
+          }
+        },
+        {
+          "number": 14,
+          "left": {
+            "name": "Late-night ramen",
+            "traits": [
+              "street",
+              "nocturnal"
+            ]
+          },
+          "right": {
+            "name": "A rooftop raw bar",
+            "traits": [
+              "fresh",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 15,
+          "left": {
+            "name": "A film camera",
+            "traits": [
+              "editorial",
+              "cult"
+            ]
+          },
+          "right": {
+            "name": "A phone and a good eye",
+            "traits": [
+              "mainstream",
+              "concrete"
+            ]
+          }
+        },
+        {
+          "number": 16,
+          "left": {
+            "name": "Fashion Week",
+            "traits": [
+              "editorial",
+              "spectacle"
+            ]
+          },
+          "right": {
+            "name": "The Masters",
+            "traits": [
+              "cult",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 17,
+          "left": {
+            "name": "Espresso standing at the bar",
+            "traits": [
+              "concrete",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "A slow pour-over",
+            "traits": [
+              "artisan",
+              "intimate"
+            ]
+          }
+        },
+        {
+          "number": 18,
+          "left": {
+            "name": "A black technical shell",
+            "traits": [
+              "powder",
+              "anonymity"
+            ]
+          },
+          "right": {
+            "name": "A vintage leather jacket",
+            "traits": [
+              "raw",
+              "editorial"
+            ]
+          }
+        },
+        {
+          "number": 19,
+          "left": {
+            "name": "A 6am cold plunge",
+            "traits": [
+              "fresh",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "1am last call",
+            "traits": [
+              "nocturnal",
+              "electric"
+            ]
+          }
+        },
+        {
+          "number": 20,
+          "left": {
+            "name": "A Land Rover Defender",
+            "traits": [
+              "raw",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "A quiet electric sedan",
+            "traits": [
+              "anonymity",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 21,
+          "left": {
+            "name": "A handwritten note",
+            "traits": [
+              "warm",
+              "intimate"
+            ]
+          },
+          "right": {
+            "name": "A perfectly designed invite",
+            "traits": [
+              "editorial",
+              "spectacle"
+            ]
+          }
+        },
+        {
+          "number": 22,
+          "left": {
+            "name": "Wimbledon",
+            "traits": [
+              "spectacle",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "F1 in Monaco",
+            "traits": [
+              "spectacle",
+              "electric"
+            ]
+          }
+        },
+        {
+          "number": 23,
+          "left": {
+            "name": "Yakitori in an alley",
+            "traits": [
+              "nocturnal",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "Wood-fired pizza",
+            "traits": [
+              "warm",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 24,
+          "left": {
+            "name": "Fog",
+            "traits": [
+              "mysterious",
+              "anonymity"
+            ]
+          },
+          "right": {
+            "name": "Neon",
+            "traits": [
+              "electric",
+              "concrete"
+            ]
+          }
+        },
+        {
+          "number": 25,
+          "left": {
+            "name": "A public bathhouse",
+            "traits": [
+              "raw",
+              "intimate"
+            ]
+          },
+          "right": {
+            "name": "A private members' gym",
+            "traits": [
+              "athletic",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 26,
+          "left": {
+            "name": "Vinyl on a portable player",
+            "traits": [
+              "cult",
+              "artisan"
+            ]
+          },
+          "right": {
+            "name": "A perfect livestream",
+            "traits": [
+              "mainstream",
+              "electric"
+            ]
+          }
+        },
+        {
+          "number": 27,
+          "left": {
+            "name": "Kyoto at dawn",
+            "traits": [
+              "mysterious",
+              "fresh"
+            ]
+          },
+          "right": {
+            "name": "Brooklyn at dusk",
+            "traits": [
+              "culture",
+              "street"
+            ]
+          }
+        },
+        {
+          "number": 28,
+          "left": {
+            "name": "A thin silver chain",
+            "traits": [
+              "editorial",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "No jewelry",
+            "traits": [
+              "anonymity",
+              "fresh"
+            ]
+          }
+        },
+        {
+          "number": 29,
+          "left": {
+            "name": "Surfing at first light",
+            "traits": [
+              "fresh",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "Night skiing",
+            "traits": [
+              "powder",
+              "nocturnal"
+            ]
+          }
+        },
+        {
+          "number": 30,
+          "left": {
+            "name": "Omakase in a six-seat room",
+            "traits": [
+              "artisan",
+              "intimate"
+            ]
+          },
+          "right": {
+            "name": "A perfect diner breakfast",
+            "traits": [
+              "warm",
+              "mainstream"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Round 2",
+      "cards": [
+        {
+          "number": 31,
+          "left": {
+            "name": "Omakase at the top of Aspen",
+            "traits": [
+              "elevated",
+              "powder"
+            ]
+          },
+          "right": {
+            "name": "A back-alley izakaya in Shinjuku",
+            "traits": [
+              "street",
+              "nocturnal"
+            ]
+          }
+        },
+        {
+          "number": 32,
+          "left": {
+            "name": "A ski bum with sharp taste walking through Tokyo",
+            "traits": [
+              "powder",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "A fashion editor who actually skis",
+            "traits": [
+              "editorial",
+              "athletic"
+            ]
+          }
+        },
+        {
+          "number": 33,
+          "left": {
+            "name": "A 36-hour city sprint",
+            "traits": [
+              "concrete",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "A week at a remote inn",
+            "traits": [
+              "intimate",
+              "mysterious"
+            ]
+          }
+        },
+        {
+          "number": 34,
+          "left": {
+            "name": "A red-eye with one carry-on",
+            "traits": [
+              "global",
+              "nocturnal"
+            ]
+          },
+          "right": {
+            "name": "A slow overnight train",
+            "traits": [
+              "warm",
+              "mysterious"
+            ]
+          }
+        },
+        {
+          "number": 35,
+          "left": {
+            "name": "Cash in a clip",
+            "traits": [
+              "street",
+              "raw"
+            ]
+          },
+          "right": {
+            "name": "A quiet card with no logo",
+            "traits": [
+              "mysterious",
+              "anonymity"
+            ]
+          }
+        },
+        {
+          "number": 36,
+          "left": {
+            "name": "A borrowed vintage jacket",
+            "traits": [
+              "cult",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "A made-to-measure coat",
+            "traits": [
+              "elevated",
+              "artisan"
+            ]
+          }
+        },
+        {
+          "number": 37,
+          "left": {
+            "name": "March Madness",
+            "traits": [
+              "athletic",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "Art Basel Miami",
+            "traits": [
+              "editorial",
+              "culture"
+            ]
+          }
+        },
+        {
+          "number": 38,
+          "left": {
+            "name": "A locker-room towel",
+            "traits": [
+              "nocturnal",
+              "raw"
+            ]
+          },
+          "right": {
+            "name": "A heavy linen napkin",
+            "traits": [
+              "artisan",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 39,
+          "left": {
+            "name": "Steam off a street grate",
+            "traits": [
+              "concrete",
+              "nocturnal"
+            ]
+          },
+          "right": {
+            "name": "Snow on a balcony",
+            "traits": [
+              "powder",
+              "intimate"
+            ]
+          }
+        },
+        {
+          "number": 40,
+          "left": {
+            "name": "A punk 7-inch",
+            "traits": [
+              "raw",
+              "cult"
+            ]
+          },
+          "right": {
+            "name": "A film score",
+            "traits": [
+              "editorial",
+              "mysterious"
+            ]
+          }
+        },
+        {
+          "number": 41,
+          "left": {
+            "name": "Chamonix",
+            "traits": [
+              "powder",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "A Seoul rooftop",
+            "traits": [
+              "concrete",
+              "electric"
+            ]
+          }
+        },
+        {
+          "number": 42,
+          "left": {
+            "name": "A24 title cards",
+            "traits": [
+              "editorial",
+              "mysterious"
+            ]
+          },
+          "right": {
+            "name": "A stadium anthem",
+            "traits": [
+              "spectacle",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 43,
+          "left": {
+            "name": "Bone broth at a counter",
+            "traits": [
+              "artisan",
+              "warm"
+            ]
+          },
+          "right": {
+            "name": "Frozen margaritas on a patio",
+            "traits": [
+              "electric",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 44,
+          "left": {
+            "name": "The underspoken captain",
+            "traits": [
+              "anonymity",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "The showman striker",
+            "traits": [
+              "spectacle",
+              "electric"
+            ]
+          }
+        },
+        {
+          "number": 45,
+          "left": {
+            "name": "Muji",
+            "traits": [
+              "anonymity",
+              "fresh"
+            ]
+          },
+          "right": {
+            "name": "Chrome Hearts",
+            "traits": [
+              "cult",
+              "street"
+            ]
+          }
+        },
+        {
+          "number": 46,
+          "left": {
+            "name": "Warehouse soccer under lights",
+            "traits": [
+              "concrete",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "A dawn powder run",
+            "traits": [
+              "powder",
+              "fresh"
+            ]
+          }
+        },
+        {
+          "number": 47,
+          "left": {
+            "name": "A Zidane walk-on",
+            "traits": [
+              "anonymity",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "A Beckham arrival",
+            "traits": [
+              "spectacle",
+              "editorial"
+            ]
+          }
+        },
+        {
+          "number": 48,
+          "left": {
+            "name": "Incense in a small room",
+            "traits": [
+              "mysterious",
+              "intimate"
+            ]
+          },
+          "right": {
+            "name": "A cold blast of outside air",
+            "traits": [
+              "fresh",
+              "raw"
+            ]
+          }
+        },
+        {
+          "number": 49,
+          "left": {
+            "name": "A Tour de France mountain stage",
+            "traits": [
+              "athletic",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "A night race through the city",
+            "traits": [
+              "electric",
+              "concrete"
+            ]
+          }
+        },
+        {
+          "number": 50,
+          "left": {
+            "name": "A waxed canvas tote",
+            "traits": [
+              "artisan",
+              "warm"
+            ]
+          },
+          "right": {
+            "name": "A slim technical sling",
+            "traits": [
+              "global",
+              "concrete"
+            ]
+          }
+        },
+        {
+          "number": 51,
+          "left": {
+            "name": "Joshua Tree at noon",
+            "traits": [
+              "raw",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "The Alps after a storm",
+            "traits": [
+              "powder",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 52,
+          "left": {
+            "name": "A long voicemail",
+            "traits": [
+              "warm",
+              "intimate"
+            ]
+          },
+          "right": {
+            "name": "A one-line text",
+            "traits": [
+              "anonymity",
+              "fresh"
+            ]
+          }
+        },
+        {
+          "number": 53,
+          "left": {
+            "name": "Mezcal in a clay cup",
+            "traits": [
+              "artisan",
+              "mysterious"
+            ]
+          },
+          "right": {
+            "name": "Champagne poured from the bottle",
+            "traits": [
+              "spectacle",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 54,
+          "left": {
+            "name": "A monochrome outfit",
+            "traits": [
+              "anonymity",
+              "editorial"
+            ]
+          },
+          "right": {
+            "name": "One loud color",
+            "traits": [
+              "electric",
+              "cult"
+            ]
+          }
+        },
+        {
+          "number": 55,
+          "left": {
+            "name": "A Sundance midnight screening",
+            "traits": [
+              "cult",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "A private gallery dinner",
+            "traits": [
+              "elevated",
+              "intimate"
+            ]
+          }
+        },
+        {
+          "number": 56,
+          "left": {
+            "name": "Pick-up basketball in the park",
+            "traits": [
+              "street",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "A private court at dusk",
+            "traits": [
+              "elevated",
+              "spectacle"
+            ]
+          }
+        },
+        {
+          "number": 57,
+          "left": {
+            "name": "A beat-up Land Cruiser",
+            "traits": [
+              "raw",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "A vintage Porsche",
+            "traits": [
+              "editorial",
+              "cult"
+            ]
+          }
+        },
+        {
+          "number": 58,
+          "left": {
+            "name": "Rain on a city awning",
+            "traits": [
+              "concrete",
+              "mysterious"
+            ]
+          },
+          "right": {
+            "name": "Sun on a terrace",
+            "traits": [
+              "warm",
+              "fresh"
+            ]
+          }
+        },
+        {
+          "number": 59,
+          "left": {
+            "name": "A handwritten set list",
+            "traits": [
+              "nocturnal",
+              "artisan"
+            ]
+          },
+          "right": {
+            "name": "A huge LED stage",
+            "traits": [
+              "spectacle",
+              "electric"
+            ]
+          }
+        },
+        {
+          "number": 60,
+          "left": {
+            "name": "Unrecognized in a foreign city",
+            "traits": [
+              "anonymity",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "A table with your name on it",
+            "traits": [
+              "warm",
+              "culture"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
