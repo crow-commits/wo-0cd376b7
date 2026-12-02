@@ -66,6 +66,7 @@
     });
     document.body.dataset.screen = name;
     document.body.dataset.ready = '1';
+    syncReplay();
   }
 
   function clarityFor(answered, weather) {
@@ -563,6 +564,7 @@
     setScreen('team');
     if (location.hash !== '#team') history.replaceState(null, '', location.pathname + '#team');
     sizeFog();
+    syncReplay();
   }
 
   function applyCopy() {
@@ -602,6 +604,15 @@
     }
     renderBars();
     setScreen('result');
+    syncReplay();
+  }
+
+  function syncReplay() {
+    var allowed = !!(model && model.canReset);
+    var screen = document.body.dataset.screen;
+    $('play-again').hidden = !(allowed && screen === 'result');
+    $('play-again-team').hidden = !(allowed && screen === 'team');
+    if (!allowed || (screen !== 'result' && screen !== 'team')) $('replay-sheet').hidden = true;
   }
 
   function showPlay() {
@@ -609,6 +620,7 @@
     setWeather('play', model.answered);
     if (model.card) fillCard(model.card);
     setScreen('play');
+    syncReplay();
   }
 
   function render() {
@@ -634,6 +646,7 @@
       renderRoster();
       setScreen('start');
       sizeFog();
+      syncReplay();
       return;
     }
     showPlay();
@@ -781,6 +794,19 @@
   });
   $('team-btn').addEventListener('click', function () {
     if (model && model.allFinished) showTeam();
+  });
+  function openReplay() { $('replay-sheet').hidden = false; }
+  $('play-again').addEventListener('click', openReplay);
+  $('play-again-team').addEventListener('click', openReplay);
+  $('replay-no').addEventListener('click', function () { $('replay-sheet').hidden = true; });
+  $('replay-yes').addEventListener('click', function () {
+    $('replay-yes').disabled = true;
+    api('/api/reset-me', { method: 'POST', body: {} }).then(function () {
+      location.replace(location.pathname);
+    }).catch(function (err) {
+      $('replay-yes').disabled = false;
+      showToast(err.status === 403 ? 'Play again is not available on this link.' : 'Could not start over. Try again.');
+    });
   });
   $('continue-round').addEventListener('click', function () {
     if (busy) return;

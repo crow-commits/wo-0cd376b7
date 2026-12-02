@@ -154,6 +154,7 @@ async function driftLeft(page) {
 }
 
 async function main() {
+  await selfResetChecks();
   const maxes = traitMaxes(ROUND1);
   assert(DECK.rounds.length === 1 && ROUND1.length === 30, 'deck is one round of 30');
   for (const trait of DECK.traits) {
@@ -369,6 +370,117 @@ async function leftOptionRegression() {
     const saved = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
     assert(saved.picks.jordan['6'] === 'left', 'messy left press saved as left, got ' + saved.picks.jordan['6']);
     console.log('left option after refresh passed');
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    proc.kill('SIGTERM');
+  }
+}
+
+async function selfResetChecks() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glacier-reset-'));
+  const dataFile = path.join(dir, 'state.json');
+  const linksFile = path.join(dir, 'links.txt');
+  const port = 34000 + Math.floor(Math.random() * 8000);
+  const origin = 'http://127.0.0.1:' + port;
+  const tokens = { jordan: token(), crow: token(), coby: token() };
+  const jordanPicks = { '1': 'left', '2': 'right' };
+  const cobyPicks = { '1': 'right' };
+  const crowPicks = picksThrough('crow', 30);
+  writeSeed(dataFile, { jordan: jordanPicks, crow: crowPicks, coby: cobyPicks }, tokens);
+  const proc = startServer({
+    PORT: String(port),
+    ALIGN_DATA_PATH: dataFile,
+    ALIGN_LINKS_PATH: linksFile,
+    ALIGN_BASE_URL: origin,
+    ALIGN_SELF_RESET_PLAYERS: 'crow',
+    ALIGN_RESET_SECRET: 'reset-' + token(),
+  });
+  let browser;
+  try {
+    await waitReady(origin);
+    const denied = await request(origin, '/api/reset-me', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tokens.jordan, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert(denied.status === 403, 'jordan reset status ' + denied.status);
+    const jordanMe = await request(origin, '/api/me', { headers: { Authorization: 'Bearer ' + tokens.jordan } });
+    assert(!Object.prototype.hasOwnProperty.call(jordanMe.json, 'canReset'), 'jordan is not offered reset');
+    assert(jordanMe.json.answered === 2, 'jordan progress unchanged');
+    let saved = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    assert(saved.picks.jordan['1'] === 'left' && saved.picks.jordan['2'] === 'right', 'jordan picks unchanged');
+    assert(!saved.pickHistory || !saved.pickHistory.jordan, 'denied reset wrote no history');
+
+    const crowBefore = await request(origin, '/api/me', { headers: { Authorization: 'Bearer ' + tokens.crow } });
+    assert(crowBefore.json.canReset === true, 'crow can reset');
+    const first = await request(origin, '/api/reset-me', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tokens.crow, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert(first.status === 200 && first.json.answered === 0 && first.json.phase === 'start', 'crow is back at the start');
+    assert(first.json.card && first.json.card.number === 1 && first.json.card.left === 'Burgers', 'card 1 is Burgers');
+    assert(first.json.team == null, 'team locks again');
+    assert(first.json.canReset === true, 'reset still offered');
+    saved = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    assert(Object.keys(saved.picks.crow).length === 0, 'crow picks cleared');
+    assert(saved.picks.jordan['1'] === 'left' && saved.picks.coby['1'] === 'right', 'other picks untouched');
+    assert(saved.tokens.crow === tokens.crow && saved.tokens.jordan === tokens.jordan, 'tokens unchanged');
+    assert(saved.pickHistory.crow.length === 1, 'one history entry');
+    assert(saved.pickHistory.crow[0].picks['30'] === crowPicks['30'], 'history kept the old hand');
+    assert(!Number.isNaN(Date.parse(saved.pickHistory.crow[0].resetAt)), 'resetAt is a time');
+
+    const again = await request(origin, '/api/pick', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tokens.crow, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ card: 1, side: 'left' }),
+    });
+    assert(again.status === 200 && again.json.answered === 1, 'picks save after reset');
+    const second = await request(origin, '/api/reset-me', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tokens.crow, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert(second.status === 200 && second.json.phase === 'start', 'second reset');
+    saved = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    assert(saved.pickHistory.crow.length === 2, 'two history entries');
+    assert(saved.pickHistory.crow[0].picks['30'] === crowPicks['30'], 'first history entry kept');
+    assert(saved.pickHistory.crow[1].picks['1'] === 'left' && !saved.pickHistory.crow[1].picks['30'], 'second entry is the new run');
+    assert(saved.picks.jordan['2'] === 'right', 'jordan still intact after two crow resets');
+
+    const { chromium } = require('playwright');
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
+    for (let n = 1; n <= 30; n++) {
+      const res = await request(origin, '/api/pick', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + tokens.crow, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ card: n, side: 'left' }),
+      });
+      assert(res.status === 200, 'reseed ' + n);
+    }
+    const page = await (await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+      hasTouch: true,
+    })).newPage();
+    await page.goto(origin + '/p/' + tokens.crow, { waitUntil: 'networkidle' });
+    await page.locator('#screen-result').waitFor({ state: 'visible' });
+    await page.locator('#play-again').waitFor({ state: 'visible' });
+    await page.click('#play-again');
+    await page.locator('#replay-sheet').waitFor({ state: 'visible' });
+    const confirm = await page.locator('#replay-sheet').innerText();
+    assert(confirm.indexOf('Start over from card 1? Your current picks are saved.') !== -1, 'confirm copy');
+    await page.click('#replay-yes');
+    await page.locator('#screen-start').waitFor({ state: 'visible' });
+    await page.click('#start-round1');
+    await page.locator('#screen-play').waitFor({ state: 'visible' });
+    assert((await page.locator('#opt-left').innerText()) === 'Burgers', 'back on card 1');
+    await page.click('#choose-left');
+    await page.waitForFunction(() => document.body.dataset.card === '2');
+    saved = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    assert(saved.picks.crow['1'] === 'left', 'new run saved');
+    assert(saved.pickHistory.crow.length === 3, 'browser reset appended history');
+    console.log('self reset passed');
   } finally {
     if (browser) await browser.close().catch(() => {});
     proc.kill('SIGTERM');

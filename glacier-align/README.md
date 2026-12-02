@@ -34,6 +34,7 @@ Open a link on a phone, or on a computer for the team view. Refreshing resumes t
 | `ALIGN_BASE_URL` | Origin printed in the links, with no trailing slash. Defaults to `http://127.0.0.1:$PORT`. Set this to the URL phones can actually open. |
 | `ALIGN_RESET_SECRET` | Long random secret for the admin reset. If unset, reset is disabled. |
 | `ALIGN_ROUND2` | Set to `1` to deal a second round when the deck file has one. Default is off. This deck does not. |
+| `ALIGN_SELF_RESET_PLAYERS` | Comma list of player ids who may replay their own Round 1. Defaults to `crow`. |
 
 `data/` is gitignored. Tokens and picks must stay out of the repo. Do not commit the secret.
 

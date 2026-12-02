@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { PLAYERS, loadDeck, publicState, validatePick, canContinue } = require('./game');
+const { canSelfReset } = require('./config');
 const {
   defaultState,
   withLock,
@@ -215,6 +216,41 @@ async function handleApi(req, res, url) {
       payload = publicState(cards, fresh, playerId);
     });
     send(res, status, payload);
+    return;
+  }
+
+  if (url.pathname === '/api/reset-me' && req.method === 'POST') {
+    try {
+      await readBody(req, 2048);
+    } catch (err) {
+      send(res, 400, { error: 'invalid' });
+      return;
+    }
+    if (!canSelfReset(playerId)) {
+      send(res, 403, { error: 'forbidden' });
+      return;
+    }
+    let payload = null;
+    await withLock(() => {
+      const fresh = currentState();
+      if (!fresh.pickHistory || typeof fresh.pickHistory !== 'object' || Array.isArray(fresh.pickHistory)) {
+        fresh.pickHistory = {};
+      }
+      const prior = fresh.pickHistory[playerId];
+      const history = Array.isArray(prior) ? prior.slice() : [];
+      const current = fresh.picks[playerId] || {};
+      const snapshot = {};
+      Object.keys(current).forEach((key) => { snapshot[key] = current[key]; });
+      history.push({ resetAt: new Date().toISOString(), picks: snapshot });
+      fresh.pickHistory[playerId] = history;
+      fresh.picks[playerId] = {};
+      if (fresh.openedRound && typeof fresh.openedRound === 'object') {
+        delete fresh.openedRound[playerId];
+      }
+      writeAtomic(DATA, fresh);
+      payload = publicState(cards, fresh, playerId);
+    });
+    send(res, 200, payload);
     return;
   }
 

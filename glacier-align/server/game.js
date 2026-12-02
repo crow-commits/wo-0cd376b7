@@ -5,7 +5,7 @@
 // to a response only after every player has finished the rounds that are on.
 // Picks for cards outside the active set are ignored here and never deleted.
 
-const { round2 } = require('./config');
+const { round2, canSelfReset } = require('./config');
 
 const PLAYERS = [
   { id: 'jordan', name: 'Jordan', initials: 'J' },
@@ -347,6 +347,7 @@ function publicState(cards, state, playerId) {
   }
 
   if (everyone) body.team = buildTeam(activeCards(cards), state.picks);
+  if (canSelfReset(playerId)) body.canReset = true;
   return body;
 }
 
