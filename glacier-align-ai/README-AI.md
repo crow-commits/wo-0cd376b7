@@ -28,3 +28,17 @@ Run: `./run.sh start|stop|status|restart-server`. Test: `python3 test/ai_drive.p
 Bench: `node bench.js <model> left|right|mix [n]`.
 
 * Shared link: the site root (or `/play`) is a name picker. After choosing a name the player enters a 4-digit PIN. The server returns that player's token only when the PIN is right, then the existing game flow runs. Sessions are remembered in the browser; Not you? Switch forgets them. Personal `/p/<token>` links still work. Play again stays Crow-only. Wrong PINs are rate-limited (5 tries, then a 5-minute lockout). Only salted hashes are stored in state.
+
+## Team Five (Dec 2)
+
+Five new words for the three players as one, from the 15 words in their latest finished runs. Shown on the team page (Words tab) only when all three have finished, and only in the signed-in `/api/me`.
+
+- Background job, keyed by the team fingerprint (the three latest runIds), cached in `state.teamFive` next to `teamSynthesis`. A new finished run changes the fingerprint and regenerates.
+- Bounded: `ALIGN_TEAM_FIVE_ATTEMPT_MS` (75 s per model call, up to 3 calls with validation feedback), `ALIGN_TEAM_FIVE_DEADLINE_MS` (150 s per job), `ALIGN_TEAM_FIVE_TRIES` (2 jobs per fingerprint, `ALIGN_TEAM_FIVE_RETRY_MS` 30 s apart). A player's own five-word job always runs before team jobs.
+- The client never waits on the model: it polls `/api/me` (8 s per request) every 3 s and shows "Working on the team's five…" while pending, or "Team words unavailable right now." after a failure or timeout.
+- Validation: 5 single lowercase words (a hyphen is allowed), none equal to or a trivial variant of any player word (stem, one-letter edit, containment, hyphen parts), no corporate or generic filler, and a plain one-sentence reason for each.
+- Test hook (only with `ALIGN_AI_TEST_HOOKS=1`): create `team-five-fail-next` in the data dir to force the next Team Five job to time out.
+
+## Round 2 draft deck (not live)
+
+`app/decks/round2-draft/` holds a 96-card pool, a daily draw module and tests. The live server does not read it. `ALIGN_CARDS_PATH` lets a throwaway server play a rendered daily deck; the real server leaves it unset and keeps `app/cards.json`.

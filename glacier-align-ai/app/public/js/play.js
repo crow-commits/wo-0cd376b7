@@ -446,7 +446,8 @@
         w: team.players.map(function (p) { return (p.topWords || []).map(function (word) { return word.id; }); }),
         s: team.themesStatus,
         t: (team.themes || []).map(function (theme) { return theme.label; }),
-        line: team.definitionLine
+        line: team.definitionLine,
+        five: team.teamFive ? [team.teamFive.status, (team.teamFive.words || []).map(function (w) { return w.id; })] : null
       });
     } catch (err) {
       return '';
@@ -459,7 +460,7 @@
     if (screen === 'team') return true;
     if (screen !== 'result') return false;
     if (!model.allFinished) return true;
-    return !!(model.team && model.team.themesStatus === 'pending');
+    return !!(model.team && (model.team.themesStatus === 'pending' || (model.team.teamFive && model.team.teamFive.status === 'pending')));
   }
 
   function poll() {
@@ -503,6 +504,48 @@
       if (ids.indexOf(person.id) === -1) return;
       wrap.appendChild(avatar(person.id, person.initials));
     });
+    return wrap;
+  }
+
+  // Team Five: five new words for the team as one, made in the background.
+  // Pending and unavailable states are plain text; never a raw error.
+  function teamFiveSection(team) {
+    var five = team.teamFive || { status: 'pending' };
+    var wrap = document.createElement('section');
+    wrap.className = 'team-five';
+    wrap.dataset.status = five.status;
+    var head = document.createElement('p');
+    head.className = 'group-label';
+    var name = document.createElement('span');
+    name.textContent = 'Team Five';
+    head.appendChild(name);
+    var sub = document.createElement('span');
+    sub.textContent = 'all three, as one';
+    head.appendChild(sub);
+    wrap.appendChild(head);
+    if (five.status === 'done' && five.words && five.words.length) {
+      var list = document.createElement('ol');
+      list.className = 'five-list';
+      five.words.forEach(function (word) {
+        var li = document.createElement('li');
+        var w = document.createElement('h3');
+        w.textContent = word.word;
+        li.appendChild(w);
+        if (word.reason) {
+          var why = document.createElement('p');
+          why.className = 'why';
+          why.textContent = word.reason;
+          li.appendChild(why);
+        }
+        list.appendChild(li);
+      });
+      wrap.appendChild(list);
+    } else {
+      var note = document.createElement('p');
+      note.className = 'fine five-note';
+      note.textContent = five.status === 'pending' ? 'Working on the team\u2019s five\u2026' : 'Team words unavailable right now.';
+      wrap.appendChild(note);
+    }
     return wrap;
   }
 
@@ -560,6 +603,7 @@
       people.appendChild(card);
     });
     mobile.appendChild(people);
+    mobile.appendChild(teamFiveSection(team));
 
     function group(title, words, kind) {
       if (!words.length) return;
@@ -723,6 +767,7 @@
       });
       desktop.insertBefore(deskThemes, table);
     }
+    desktop.insertBefore(teamFiveSection(team), desktop.firstChild);
     root.appendChild(desktop);
   }
 

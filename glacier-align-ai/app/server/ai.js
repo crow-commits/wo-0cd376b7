@@ -491,5 +491,249 @@ async function synthesizeTeam(players, dataFile) {
   throw err;
 }
 
-module.exports = { describe, validate, describePicks, synthesizeTeam, validateThemes, testWordsForPicks, PROVIDER, MODEL };
+// ---- Team Five ---------------------------------------------------------------
+// Five NEW words for the three players' combined read, from their 15 words.
+// Runs as a background job (see server.js); the client never waits on it.
+
+const TEAM_FIVE_ATTEMPT_MS = Number(process.env.ALIGN_TEAM_FIVE_ATTEMPT_MS || 75000);
+
+// Corporate filler and AI-sounding words. Glacier's voice is never these.
+const CORPORATE = new Set([
+  'synergy', 'synergistic', 'synergetic', 'innovative', 'innovation', 'innovating', 'solution', 'solutions',
+  'holistic', 'leverage', 'leveraged', 'scalable', 'strategic', 'robust', 'seamless', 'impactful', 'disruptive',
+  'empowering', 'empowered', 'passionate', 'professional', 'dynamic', 'agile', 'visionary', 'driven',
+  'excellence', 'excellent', 'quality', 'leading', 'premier', 'worldclass', 'transformative', 'value', 'valuable',
+  'vibrant', 'multifaceted', 'harmonious', 'cohesive', 'unified', 'collaborative', 'engaging', 'impactfull',
+  'versatile', 'comprehensive', 'optimal', 'optimized', 'efficient', 'effective', 'proactive', 'results',
+  'customer', 'centric', 'forward', 'forwardthinking', 'cuttingedge', 'bestinclass', 'unleashed', 'tapestry',
+  'elevating', 'curated', 'bespoke', 'authentic', 'unique', 'creative', 'exciting', 'amazing', 'awesome',
+  'good', 'nice', 'great', 'best', 'very', 'fun', 'cool', 'team', 'teams', 'glacier', 'marketing', 'company',
+  'brand', 'brands', 'agency', 'business', 'campaign', 'vision', 'combined',
+]);
+// "cool" is in the brand notes as a feel, but as a bare word it is the most generic answer; ask for sharper ones.
+
+const SUFFIXES = ['nesses', 'ness', 'ities', 'ity', 'ingly', 'ingly', 'edly', 'fully', 'ful', 'ously', 'ous',
+  'ively', 'ive', 'ally', 'al', 'ly', 'ings', 'ing', 'ers', 'er', 'est', 'ed', 'ies', 'es', 's', 'y'];
+
+function stemOf(word) {
+  let w = String(word).toLowerCase().replace(/[^a-z]/g, '');
+  for (const s of SUFFIXES) {
+    if (w.length - s.length >= 3 && w.endsWith(s)) { w = w.slice(0, -s.length); break; }
+  }
+  return w.replace(/(.)\1$/, '$1');
+}
+
+function editDistance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+// True if `word` restates any player word: same word, same stem, a one-letter
+// change, or one contains the other (bold / bolder / boldly / unbold).
+function restates(word, pool) {
+  if (word.includes('-')) {
+    for (const part of word.split('-')) {
+      const hit = part.length >= 3 ? restates(part, pool) : null;
+      if (hit) return hit;
+    }
+  }
+  const w = word.replace(/-/g, '');
+  const ws = stemOf(w);
+  for (const raw of pool) {
+    const p = String(raw).toLowerCase().replace(/[^a-z]/g, '');
+    if (!p) continue;
+    if (w === p) return p;
+    const ps = stemOf(p);
+    if (ws === ps) return p;
+    if (Math.min(w.length, p.length) >= 4 && editDistance(w, p) <= 1) return p;
+    if (Math.min(ws.length, ps.length) >= 4 && (ws.includes(ps) || ps.includes(ws))) return p;
+  }
+  return null;
+}
+
+function playerWordPool(players) {
+  const out = [];
+  for (const person of players || []) {
+    for (const w of person.topWords || []) out.push(String(w.word || w.id || '').toLowerCase());
+  }
+  return out.filter(Boolean);
+}
+
+function validateTeamFive(raw, players) {
+  const data = typeof raw === 'string' ? parseJson(raw) : raw;
+  if (!data || !Array.isArray(data.words)) return { ok: false, problem: 'expected {"words":[...]}', partial: [] };
+  const pool = playerWordPool(players);
+  const problems = [];
+  const words = [];
+  const seen = new Set();
+  for (const item of data.words) {
+    if (!item || typeof item.word !== 'string' || typeof item.reason !== 'string') { problems.push('each item needs word and reason'); continue; }
+    const word = item.word.trim().toLowerCase();
+    const reason = item.reason.replace(/\s+/g, ' ').trim();
+    if (!/^[a-z]+(?:-[a-z]+)?$/.test(word) || word.length < 3 || word.length > 18) { problems.push('"' + word + '" is not one lowercase word'); continue; }
+    if (CORPORATE.has(word) || CORPORATE.has(word.replace(/-/g, ''))) { problems.push('"' + word + '" is corporate or generic'); continue; }
+    if (NOUN_SUFFIX.test(word) && !/^(chance|ice)$/.test(word)) { problems.push('"' + word + '" is a noun, not a descriptor'); continue; }
+    const hit = restates(word, pool);
+    if (hit) { problems.push('"' + word + '" restates the player word "' + hit + '"'); continue; }
+    const s = stemOf(word);
+    if ([...seen].some((x) => stemOf(x) === s)) { problems.push('"' + word + '" is repeated'); continue; }
+    if (reason.length < 15 || reason.length > 140 || reason.split(' ').length < 4) { problems.push('the reason for "' + word + '" must be one plain sentence of 4+ words'); continue; }
+    if (/\b(ban|banned|bans|kith|mischief meets|glacier|instruction|prompt|teammates' words)\b/i.test(reason)) { problems.push('the reason for "' + word + '" talks about the instructions'); continue; }
+    seen.add(word);
+    words.push({ word: word, reason: reason });
+    if (words.length === 5) break;
+  }
+  if (words.length !== 5) {
+    problems.push('only ' + words.length + ' usable words');
+    return { ok: false, problem: problems.join('; ') + '.', partial: words };
+  }
+  return { ok: true, words: words };
+}
+
+const TEAM_FIVE_CANDIDATES = 10;
+
+const TEAM_FIVE_SCHEMA = {
+  type: 'object',
+  properties: {
+    vision: { type: 'string' },
+    words: {
+      type: 'array', minItems: TEAM_FIVE_CANDIDATES, maxItems: TEAM_FIVE_CANDIDATES,
+      items: { type: 'object', properties: { word: { type: 'string' }, reason: { type: 'string' } }, required: ['word', 'reason'] },
+    },
+  },
+  required: ['vision', 'words'],
+};
+
+function buildTeamFiveMessages(players, feedback, avoidExtra) {
+  const pool = playerWordPool(players);
+  const banned = Array.from(new Set(pool.concat(avoidExtra || [])));
+  const evidence = (players || []).map((person) => '- ' + person.name + ': ' + (person.topWords || []).map((w) => {
+    const word = String(w.word || w.id || '').toLowerCase();
+    return word + (w.reason ? ' (' + String(w.reason).slice(0, 120) + ')' : '');
+  }).join('; ')).join('\n');
+  const system = [
+    'You name the shared vision of a three-person team at Glacier, a marketing company (experiences, sponsorships, campaigns).',
+    'Voice: short, cool, a little playful, street, warm and candid. Think "Mischief meets Kith", a chill, icy cool, unexpected collisions.',
+    'Never corporate, never AI-sounding, no taglines.',
+    'Step 1: in "vision", one plain sentence on what the three have in common.',
+    'Step 2: give ' + TEAM_FIVE_CANDIDATES + ' FRESH descriptor words for that vision, best first.',
+    'Each word: one lowercase adjective (a hyphen is fine), something a friend would say about the crew.',
+    'Pick words a friend would use about this crew, not words from a pitch deck. Plain everyday English.',
+    'Each reason: one plain sentence of 6 to 14 words about what the three picked that earns the word. Talk about the team, not about these instructions.',
+    'Do not quote the voice notes above (no Kith, no "mischief meets", no Glacier) and never mention rules or bans.',
+    'JSON only: {"vision":"...","words":[{"word":"...","reason":"..."}]}',
+  ].join(' ');
+  let user = 'The teammates\' words, with why each got them:\n' + evidence +
+    '\n\nBANNED words (the teammates already used these; do not use them or any form of them): ' + banned.join(', ') + '.' +
+    '\nAlso banned: synergy, innovative, solutions, creative, authentic, dynamic, vibrant, unique, strategic, inclusive.' +
+    '\nEvery word you give must be NEW, not in the banned lists.';
+  if (feedback) user += '\n\nLast answer rejected: ' + feedback + ' Give ' + TEAM_FIVE_CANDIDATES + ' different new words.';
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+async function callTeamFiveProvider(messages, timeoutMs) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  if (PROVIDER === 'ollama') {
+    const base = (process.env.ALIGN_AI_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+    const res = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: signal,
+      body: JSON.stringify({
+        model: MODEL, messages: messages, stream: false, format: TEAM_FIVE_SCHEMA, keep_alive: keepAlive(),
+        options: { temperature: 0.8, num_ctx: 4096, num_predict: 600, num_thread: Number(process.env.ALIGN_AI_THREADS || 6) },
+      }),
+    });
+    if (!res.ok) throw new Error('provider http ' + res.status);
+    const data = await res.json();
+    return data && data.message ? data.message.content : '';
+  }
+  if (PROVIDER === 'xai' || PROVIDER === 'openai') {
+    const key = PROVIDER === 'xai' ? process.env.XAI_API_KEY : process.env.OPENAI_API_KEY;
+    if (!key) throw new Error('provider key missing');
+    const base = (process.env.ALIGN_AI_URL || (PROVIDER === 'xai' ? 'https://api.x.ai/v1' : 'https://api.openai.com/v1')).replace(/\/+$/, '');
+    const res = await fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      signal: signal,
+      body: JSON.stringify({ model: MODEL, messages: messages, temperature: 0.8, response_format: { type: 'json_object' } }),
+    });
+    if (!res.ok) throw new Error('provider http ' + res.status);
+    const data = await res.json();
+    return data && data.choices && data.choices[0] ? data.choices[0].message.content : '';
+  }
+  if (PROVIDER === 'test') {
+    return JSON.stringify({ words: [
+      { word: 'after-hours', reason: 'Nocturnal picks across all three: hidden bars, late sets, basement shows.' },
+      { word: 'offbeat', reason: 'The odd-couple collabs and wildcard guests keep turning up.' },
+      { word: 'unpolished', reason: 'Rough drafts and live demos beat the glossy version.' },
+      { word: 'neighborly', reason: 'Local legends and first names over job titles.' },
+      { word: 'frosty', reason: 'Dry humor and cold opens, with a chill feel.' },
+      { word: 'scrappy', reason: 'Street teams and weekend builds over ad buys.' },
+      { word: 'loyal', reason: 'Inside jokes and word of mouth.' },
+    ] });
+  }
+  throw new Error('unknown provider');
+}
+
+function takeTeamFiveHook(dataFile) {
+  if (!TEST_HOOKS || !dataFile) return false;
+  const flag = path.join(path.dirname(dataFile), 'team-five-fail-next');
+  try { fs.unlinkSync(flag); return true; } catch (err) { return false; }
+}
+
+// opts.call: provider override (tests). opts.attemptMs: per-attempt timeout.
+async function teamFive(players, dataFile, opts) {
+  const options = opts || {};
+  const call = options.call || callTeamFiveProvider;
+  const attemptMs = options.attemptMs || TEAM_FIVE_ATTEMPT_MS;
+  const started = Date.now();
+  if (takeTeamFiveHook(dataFile)) {
+    const err = new Error('timeout');
+    err.kind = 'timeout';
+    throw err;
+  }
+  let feedback = '';
+  let kept = [];
+  const rejected = [];
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    let raw;
+    try {
+      raw = await call(buildTeamFiveMessages(players, feedback, rejected.concat(kept.map((w) => w.word))), attemptMs);
+    } catch (err) {
+      const timeout = err && (err.name === 'TimeoutError' || err.name === 'AbortError' || err.kind === 'timeout');
+      const e = new Error(timeout ? 'timeout' : 'provider');
+      e.kind = timeout ? 'timeout' : 'provider';
+      console.log('ai: team five provider error (' + (timeout ? 'timeout' : String((err && err.message) || 'unknown').slice(0, 120)) + ')');
+      throw e;
+    }
+    const verdict = validateTeamFive(raw, players);
+    if (verdict.ok && !kept.length) return { words: verdict.words, attempts: attempt, ms: Date.now() - started, provider: PROVIDER, model: MODEL };
+    const parsed = parseJson(raw);
+    const fresh = verdict.ok ? verdict.words : (verdict.partial || []);
+    const merged = validateTeamFive({ words: kept.concat(fresh) }, players);
+    if (merged.ok) return { words: merged.words, attempts: attempt, ms: Date.now() - started, provider: PROVIDER, model: MODEL };
+    kept = merged.partial || kept;
+    if (parsed && Array.isArray(parsed.words)) {
+      for (const item of parsed.words) {
+        const w = item && typeof item.word === 'string' ? item.word.trim().toLowerCase() : '';
+        if (w && !kept.some((k) => k.word === w) && !rejected.includes(w)) rejected.push(w);
+      }
+    }
+    feedback = (verdict.problem || '') + ' Kept so far: ' + (kept.map((w) => w.word).join(', ') || 'none') + '. Need ' + (5 - kept.length) + ' more.';
+    console.log('ai: team five attempt ' + attempt + ' kept ' + kept.length + ' (' + String(verdict.problem).slice(0, 160) + ')');
+  }
+  const err = new Error('invalid');
+  err.kind = 'invalid';
+  throw err;
+}
+
+module.exports = { describe, validate, describePicks, synthesizeTeam, validateThemes, testWordsForPicks, teamFive, validateTeamFive, restates, buildTeamFiveMessages, PROVIDER, MODEL };
+
 

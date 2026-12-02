@@ -386,7 +386,18 @@ function cardCompare(cardList, picksById) {
   return { agreements: agreements, splits: splits };
 }
 
-function buildAiTeam(cards, state, synthesis) {
+function teamFiveView(rec, key) {
+  if (!rec || rec.key !== key || rec.status === 'pending') return { status: 'pending' };
+  if (rec.status === 'done' && Array.isArray(rec.words) && rec.words.length === 5) {
+    return {
+      status: 'done',
+      words: rec.words.map((w) => ({ id: w.word, word: capWord(w.word), reason: w.reason })),
+    };
+  }
+  return { status: 'unavailable' };
+}
+
+function buildAiTeam(cards, state, synthesis, five) {
   const total = activeTotal(cards);
   const runs = {};
   for (const player of PLAYERS) {
@@ -450,6 +461,7 @@ function buildAiTeam(cards, state, synthesis) {
     onlyOne: onlyOne,
     themes: themes,
     themesStatus: themesStatus,
+    teamFive: teamFiveView(five, key),
     definitionWords: definitionIds.map((id, i) => (i === 0 ? capWord(id) : id)),
     definitionLine: definitionLine,
     agreements: compared.agreements,
@@ -531,7 +543,7 @@ function publicState(cards, state, playerId) {
   if (phase === 'roundResult' || phase === 'result') body.ai = aiView(state, playerId);
   // Team data only after all three have a finished run, and only in this
   // authenticated payload. Mid-replay still uses each person's last run.
-  if (everyone) body.team = buildAiTeam(cards, state, state.teamSynthesis);
+  if (everyone) body.team = buildAiTeam(cards, state, state.teamSynthesis, state.teamFive);
   if (canSelfReset(playerId)) body.canReset = true;
   return body;
 }

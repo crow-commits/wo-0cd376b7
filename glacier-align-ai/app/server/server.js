@@ -30,7 +30,8 @@ const DATA = process.env.ALIGN_DATA_PATH || path.join(__dirname, '..', 'data', '
 const LINKS = process.env.ALIGN_LINKS_PATH || path.join(__dirname, '..', 'data', 'links.txt');
 const RESET_SECRET = process.env.ALIGN_RESET_SECRET || '';
 const PUBLIC = path.join(__dirname, '..', 'public');
-const CARDS = path.join(__dirname, '..', 'cards.json');
+// ALIGN_CARDS_PATH lets a throwaway play a draft deck; the live server leaves it unset.
+const CARDS = process.env.ALIGN_CARDS_PATH || path.join(__dirname, '..', 'cards.json');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -101,6 +102,90 @@ function ensureTeamJob(state) {
   return true;
 }
 
+// ---- Team Five ------------------------------------------------------------
+// Cached per team fingerprint (the three latest runIds), next to teamSynthesis.
+// The model call is bounded: per attempt (ALIGN_TEAM_FIVE_ATTEMPT_MS, in ai.js),
+// per job (ALIGN_TEAM_FIVE_DEADLINE_MS), and per fingerprint (ALIGN_TEAM_FIVE_TRIES jobs,
+// RETRY_MS apart). Clients only ever read the cached record through /api/me.
+const FIVE_DEADLINE_MS = Number(process.env.ALIGN_TEAM_FIVE_DEADLINE_MS || 150000);
+const FIVE_TRIES = Math.max(1, Number(process.env.ALIGN_TEAM_FIVE_TRIES || 2));
+const FIVE_RETRY_MS = Number(process.env.ALIGN_TEAM_FIVE_RETRY_MS || 30000);
+
+function fiveJobId(key) { return 'five:' + key; }
+
+function queueFive(key) {
+  const id = fiveJobId(key);
+  if (aiQueue.some((j) => j.runId === id) || aiCurrent === id) return;
+  aiQueue.push({ kind: 'five', key: key, runId: id });
+  setImmediate(pumpAi);
+}
+
+// Must be called inside withLock. Returns true if it changed state.
+function ensureTeamFive(state) {
+  if (!allTeamFinished(state, cards)) return false;
+  const key = teamFingerprint(state, cards);
+  if (!key || key.split('|').some((part) => !part || part === '-')) return false;
+  const rec = state.teamFive;
+  if (rec && rec.key === key) {
+    if (rec.status === 'pending') queueFive(key);
+    return false;
+  }
+  state.teamFive = { key: key, status: 'pending', tries: 1, startedAt: new Date().toISOString() };
+  queueFive(key);
+  return true;
+}
+
+function withDeadline(promise, ms) {
+  let timer;
+  const deadline = new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { kind: 'timeout' })), ms);
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+
+async function runFiveJob(job) {
+  const snapshot = currentState();
+  if (!allTeamFinished(snapshot, cards) || teamFingerprint(snapshot, cards) !== job.key) return;
+  const draft = buildAiTeam(cards, snapshot, null, null);
+  if (!draft) return;
+  let outcome;
+  try {
+    const result = await withDeadline(ai.teamFive(draft.players, DATA), FIVE_DEADLINE_MS);
+    outcome = { status: 'done', words: result.words, ms: result.ms, attempts: result.attempts, provider: result.provider, model: result.model };
+    console.log('ai: team five in ' + result.ms + 'ms (attempts ' + result.attempts + ')');
+  } catch (err) {
+    outcome = { status: 'error', error: (err && err.kind) || 'error' };
+    console.log('ai: team five failed (' + outcome.error + ')');
+  }
+  let retry = false;
+  await withLock(() => {
+    const fresh = currentState();
+    if (teamFingerprint(fresh, cards) !== job.key) return;   // A newer run finished; drop this.
+    const prev = fresh.teamFive && fresh.teamFive.key === job.key ? fresh.teamFive : { tries: 1 };
+    const tries = prev.tries || 1;
+    fresh.teamFive = Object.assign({
+      key: job.key,
+      tries: tries,
+      startedAt: prev.startedAt || new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+    }, outcome);
+    if (outcome.status === 'error' && tries < FIVE_TRIES) retry = true;
+    writeAtomic(DATA, fresh);
+  });
+  if (retry) {
+    setTimeout(() => {
+      withLock(() => {
+        const fresh = currentState();
+        const rec = fresh.teamFive;
+        if (!rec || rec.key !== job.key || rec.status !== 'error') return;
+        fresh.teamFive = { key: job.key, status: 'pending', tries: (rec.tries || 1) + 1, startedAt: new Date().toISOString() };
+        writeAtomic(DATA, fresh);
+        queueFive(job.key);
+      }).catch(() => {});
+    }, FIVE_RETRY_MS).unref();
+  }
+}
+
 let aiCurrent = null;
 
 async function runDescribeJob(job) {
@@ -120,6 +205,7 @@ async function runDescribeJob(job) {
     if (!rec || rec.runId !== job.runId) return;   // Play again happened; drop it.
     fresh.ai[job.playerId] = Object.assign({ runId: rec.runId, startedAt: rec.startedAt, tries: rec.tries, finishedAt: new Date().toISOString() }, outcome);
     ensureTeamJob(fresh);
+    ensureTeamFive(fresh);
     writeAtomic(DATA, fresh);
   });
 }
@@ -127,7 +213,7 @@ async function runDescribeJob(job) {
 async function runTeamJob(job) {
   const snapshot = currentState();
   if (!allTeamFinished(snapshot, cards) || teamFingerprint(snapshot, cards) !== job.key) return;
-  const draft = buildAiTeam(cards, snapshot, null);
+  const draft = buildAiTeam(cards, snapshot, null, null);
   if (!draft) return;
   let outcome;
   try {
@@ -152,12 +238,16 @@ async function runTeamJob(job) {
 
 async function pumpAi() {
   if (aiBusy) return;
-  const job = aiQueue.shift();
+  // A player's own five words always go before team jobs.
+  let at = aiQueue.findIndex((j) => !j.kind);
+  if (at < 0) at = 0;
+  const job = aiQueue.splice(at, 1)[0];
   if (!job) return;
   aiBusy = true;
   aiCurrent = job.runId;
   try {
     if (job.kind === 'team') await runTeamJob(job);
+    else if (job.kind === 'five') await runFiveJob(job);
     else await runDescribeJob(job);
   } finally {
     aiBusy = false;
@@ -187,6 +277,8 @@ function boot() {
   } else if (ensureTeamJob(state)) {
     // queued a fresh synthesis; state already updated
   }
+  if (state.teamFive && state.teamFive.status === 'pending' && state.teamFive.key) queueFive(state.teamFive.key);
+  else ensureTeamFive(state);
   writeAtomic(DATA, state);
   writeLinks(LINKS, baseUrl(), state);
   setImmediate(pumpAi);
@@ -391,6 +483,7 @@ async function handleApi(req, res, url) {
         ensureAiJob(fresh, playerId, false);
       }
       if (ensureTeamJob(fresh)) dirty = true;
+      if (ensureTeamFive(fresh)) dirty = true;
       if (dirty) writeAtomic(DATA, fresh);
       view = publicState(cards, fresh, playerId);
     });

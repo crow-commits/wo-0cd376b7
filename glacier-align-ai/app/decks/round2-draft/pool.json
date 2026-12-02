@@ -1,0 +1,1884 @@
+{
+  "title": "Glacier Align round 2 draft pool",
+  "status": "DRAFT. Not loaded by the live server. Daily 30-card decks are drawn by draw.js.",
+  "prepared": "Dec 2, 2026, ET",
+  "traits": [
+    "powder",
+    "concrete",
+    "fresh",
+    "mysterious",
+    "elevated",
+    "raw",
+    "global",
+    "spectacle",
+    "cult",
+    "street",
+    "artisan",
+    "athletic",
+    "anonymity",
+    "warm",
+    "electric",
+    "culture",
+    "editorial",
+    "intimate",
+    "mainstream",
+    "nocturnal"
+  ],
+  "axes": {
+    "risk": "Creative risk vs polish",
+    "standout": "Standing out vs fitting in",
+    "pace": "Speed vs depth",
+    "scene": "Underground vs mainstream",
+    "collide": "Unexpected collisions vs proven formula",
+    "voice": "Candid and warm vs cool and crafted"
+  },
+  "perAxisPerDraw": 5,
+  "trait_counts": {
+    "powder": 17,
+    "concrete": 17,
+    "fresh": 18,
+    "mysterious": 11,
+    "elevated": 32,
+    "raw": 28,
+    "global": 7,
+    "spectacle": 26,
+    "cult": 16,
+    "street": 23,
+    "artisan": 14,
+    "athletic": 9,
+    "anonymity": 6,
+    "warm": 29,
+    "electric": 29,
+    "culture": 12,
+    "editorial": 27,
+    "intimate": 21,
+    "mainstream": 31,
+    "nocturnal": 11
+  },
+  "cards": [
+    {
+      "id": "r2-risk-01",
+      "axis": "risk",
+      "left": {
+        "name": "Wild first draft",
+        "traits": [
+          "raw",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Flawless final cut",
+        "traits": [
+          "elevated",
+          "editorial"
+        ]
+      },
+      "rationale": "ship the rough bold idea or the perfect one"
+    },
+    {
+      "id": "r2-risk-02",
+      "axis": "risk",
+      "left": {
+        "name": "Break the rules",
+        "traits": [
+          "raw",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Master the rules",
+        "traits": [
+          "elevated",
+          "editorial"
+        ]
+      },
+      "rationale": "mischief vs mastery"
+    },
+    {
+      "id": "r2-risk-03",
+      "axis": "risk",
+      "left": {
+        "name": "Paint outside the lines",
+        "traits": [
+          "raw",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "Pixel-perfect grid",
+        "traits": [
+          "editorial",
+          "concrete"
+        ]
+      },
+      "rationale": "loose expression vs exact craft"
+    },
+    {
+      "id": "r2-risk-04",
+      "axis": "risk",
+      "left": {
+        "name": "Live demo",
+        "traits": [
+          "electric",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Rehearsed keynote",
+        "traits": [
+          "elevated",
+          "spectacle"
+        ]
+      },
+      "rationale": "thrill of things going wrong vs a safe run"
+    },
+    {
+      "id": "r2-risk-05",
+      "axis": "risk",
+      "left": {
+        "name": "Hand-drawn sketch",
+        "traits": [
+          "artisan",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Glossy render",
+        "traits": [
+          "elevated",
+          "spectacle"
+        ]
+      },
+      "rationale": "visible hand vs finished sheen"
+    },
+    {
+      "id": "r2-risk-06",
+      "axis": "risk",
+      "left": {
+        "name": "One big swing",
+        "traits": [
+          "electric",
+          "spectacle"
+        ]
+      },
+      "right": {
+        "name": "Ten safe bets",
+        "traits": [
+          "mainstream",
+          "warm"
+        ]
+      },
+      "rationale": "all-in creative bet vs spread risk"
+    },
+    {
+      "id": "r2-risk-07",
+      "axis": "risk",
+      "left": {
+        "name": "Mess with the logo",
+        "traits": [
+          "street",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Protect the logo",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "playing with the brand vs guarding it"
+    },
+    {
+      "id": "r2-risk-08",
+      "axis": "risk",
+      "left": {
+        "name": "Pirate radio",
+        "traits": [
+          "cult",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Prime-time slot",
+        "traits": [
+          "mainstream",
+          "spectacle"
+        ]
+      },
+      "rationale": "rogue channel vs sanctioned slot"
+    },
+    {
+      "id": "r2-risk-09",
+      "axis": "risk",
+      "left": {
+        "name": "Improv set",
+        "traits": [
+          "electric",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Scripted show",
+        "traits": [
+          "editorial",
+          "spectacle"
+        ]
+      },
+      "rationale": "in-the-moment vs planned"
+    },
+    {
+      "id": "r2-risk-10",
+      "axis": "risk",
+      "left": {
+        "name": "Spray can",
+        "traits": [
+          "street",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Fine brush",
+        "traits": [
+          "artisan",
+          "elevated"
+        ]
+      },
+      "rationale": "fast loud mark vs careful detail"
+    },
+    {
+      "id": "r2-risk-11",
+      "axis": "risk",
+      "left": {
+        "name": "Prototype in the wild",
+        "traits": [
+          "fresh",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Lab-tested launch",
+        "traits": [
+          "concrete",
+          "elevated"
+        ]
+      },
+      "rationale": "learn in public vs perfect in private"
+    },
+    {
+      "id": "r2-risk-12",
+      "axis": "risk",
+      "left": {
+        "name": "Ugly but brilliant",
+        "traits": [
+          "raw",
+          "cult"
+        ]
+      },
+      "right": {
+        "name": "Pretty but safe",
+        "traits": [
+          "elevated",
+          "mainstream"
+        ]
+      },
+      "rationale": "idea over finish"
+    },
+    {
+      "id": "r2-risk-13",
+      "axis": "risk",
+      "left": {
+        "name": "Stunt",
+        "traits": [
+          "spectacle",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Campaign plan",
+        "traits": [
+          "editorial",
+          "concrete"
+        ]
+      },
+      "rationale": "one daring moment vs a measured arc"
+    },
+    {
+      "id": "r2-risk-14",
+      "axis": "risk",
+      "left": {
+        "name": "Leave the rough edges",
+        "traits": [
+          "raw",
+          "warm"
+        ]
+      },
+      "right": {
+        "name": "Sand it smooth",
+        "traits": [
+          "elevated",
+          "powder"
+        ]
+      },
+      "rationale": "character vs finish"
+    },
+    {
+      "id": "r2-risk-15",
+      "axis": "risk",
+      "left": {
+        "name": "Dare",
+        "traits": [
+          "electric",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Checklist",
+        "traits": [
+          "concrete",
+          "editorial"
+        ]
+      },
+      "rationale": "nerve vs process"
+    },
+    {
+      "id": "r2-risk-16",
+      "axis": "risk",
+      "left": {
+        "name": "Fresh tracks",
+        "traits": [
+          "powder",
+          "fresh"
+        ]
+      },
+      "right": {
+        "name": "Groomed run",
+        "traits": [
+          "elevated",
+          "mainstream"
+        ]
+      },
+      "rationale": "untracked line vs the prepared path"
+    },
+    {
+      "id": "r2-standout-01",
+      "axis": "standout",
+      "left": {
+        "name": "Stand out",
+        "traits": [
+          "spectacle",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Blend in",
+        "traits": [
+          "anonymity",
+          "mysterious"
+        ]
+      },
+      "rationale": "how loud the brand wants to be"
+    },
+    {
+      "id": "r2-standout-02",
+      "axis": "standout",
+      "left": {
+        "name": "Neon sign",
+        "traits": [
+          "electric",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Unmarked door",
+        "traits": [
+          "anonymity",
+          "mysterious"
+        ]
+      },
+      "rationale": "announce vs let them find you"
+    },
+    {
+      "id": "r2-standout-03",
+      "axis": "standout",
+      "left": {
+        "name": "Loud jacket",
+        "traits": [
+          "spectacle",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Perfect white tee",
+        "traits": [
+          "fresh",
+          "editorial"
+        ]
+      },
+      "rationale": "statement vs quiet confidence"
+    },
+    {
+      "id": "r2-standout-04",
+      "axis": "standout",
+      "left": {
+        "name": "Front of the line",
+        "traits": [
+          "spectacle",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Back of the room",
+        "traits": [
+          "anonymity",
+          "intimate"
+        ]
+      },
+      "rationale": "seen vs observing"
+    },
+    {
+      "id": "r2-standout-05",
+      "axis": "standout",
+      "left": {
+        "name": "Own color",
+        "traits": [
+          "electric",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "House palette",
+        "traits": [
+          "editorial",
+          "mainstream"
+        ]
+      },
+      "rationale": "signature vs consistent"
+    },
+    {
+      "id": "r2-standout-06",
+      "axis": "standout",
+      "left": {
+        "name": "Headline act",
+        "traits": [
+          "spectacle",
+          "mainstream"
+        ]
+      },
+      "right": {
+        "name": "Secret guest",
+        "traits": [
+          "mysterious",
+          "cult"
+        ]
+      },
+      "rationale": "top billing vs surprise"
+    },
+    {
+      "id": "r2-standout-07",
+      "axis": "standout",
+      "left": {
+        "name": "Name in lights",
+        "traits": [
+          "spectacle",
+          "elevated"
+        ]
+      },
+      "right": {
+        "name": "Name on the wall in chalk",
+        "traits": [
+          "street",
+          "raw"
+        ]
+      },
+      "rationale": "fame vs scrappy credit"
+    },
+    {
+      "id": "r2-standout-08",
+      "axis": "standout",
+      "left": {
+        "name": "Mascot",
+        "traits": [
+          "warm",
+          "spectacle"
+        ]
+      },
+      "right": {
+        "name": "Monogram",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "playful presence vs restrained mark"
+    },
+    {
+      "id": "r2-standout-09",
+      "axis": "standout",
+      "left": {
+        "name": "Turn heads",
+        "traits": [
+          "electric",
+          "spectacle"
+        ]
+      },
+      "right": {
+        "name": "Earn nods",
+        "traits": [
+          "intimate",
+          "warm"
+        ]
+      },
+      "rationale": "attention vs respect"
+    },
+    {
+      "id": "r2-standout-10",
+      "axis": "standout",
+      "left": {
+        "name": "Custom kicks",
+        "traits": [
+          "street",
+          "artisan"
+        ]
+      },
+      "right": {
+        "name": "Classic loafers",
+        "traits": [
+          "elevated",
+          "editorial"
+        ]
+      },
+      "rationale": "personal style vs timeless code"
+    },
+    {
+      "id": "r2-standout-11",
+      "axis": "standout",
+      "left": {
+        "name": "Mural",
+        "traits": [
+          "street",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "Framed print",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "public scale vs curated frame"
+    },
+    {
+      "id": "r2-standout-12",
+      "axis": "standout",
+      "left": {
+        "name": "Shout",
+        "traits": [
+          "electric",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Whisper",
+        "traits": [
+          "intimate",
+          "mysterious"
+        ]
+      },
+      "rationale": "volume vs pull"
+    },
+    {
+      "id": "r2-standout-13",
+      "axis": "standout",
+      "left": {
+        "name": "Odd one out",
+        "traits": [
+          "cult",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Part of the set",
+        "traits": [
+          "mainstream",
+          "warm"
+        ]
+      },
+      "rationale": "misfit vs belonging"
+    },
+    {
+      "id": "r2-standout-14",
+      "axis": "standout",
+      "left": {
+        "name": "Flag on the summit",
+        "traits": [
+          "powder",
+          "spectacle"
+        ]
+      },
+      "right": {
+        "name": "Footprints in the snow",
+        "traits": [
+          "powder",
+          "anonymity"
+        ]
+      },
+      "rationale": "planting a claim vs leaving a trace"
+    },
+    {
+      "id": "r2-standout-15",
+      "axis": "standout",
+      "left": {
+        "name": "Signature move",
+        "traits": [
+          "athletic",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Team play",
+        "traits": [
+          "athletic",
+          "warm"
+        ]
+      },
+      "rationale": "individual flair vs collective"
+    },
+    {
+      "id": "r2-standout-16",
+      "axis": "standout",
+      "left": {
+        "name": "Spotlight",
+        "traits": [
+          "spectacle",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Candlelight",
+        "traits": [
+          "intimate",
+          "warm"
+        ]
+      },
+      "rationale": "stage vs table"
+    },
+    {
+      "id": "r2-pace-01",
+      "axis": "pace",
+      "left": {
+        "name": "Ship it tonight",
+        "traits": [
+          "street",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Take another month",
+        "traits": [
+          "artisan",
+          "editorial"
+        ]
+      },
+      "rationale": "move fast or craft longer"
+    },
+    {
+      "id": "r2-pace-02",
+      "axis": "pace",
+      "left": {
+        "name": "Sprint",
+        "traits": [
+          "athletic",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Marathon",
+        "traits": [
+          "athletic",
+          "raw"
+        ]
+      },
+      "rationale": "burst vs endurance"
+    },
+    {
+      "id": "r2-pace-03",
+      "axis": "pace",
+      "left": {
+        "name": "Story in a story",
+        "traits": [
+          "fresh",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Long read",
+        "traits": [
+          "editorial",
+          "intimate"
+        ]
+      },
+      "rationale": "snackable vs deep"
+    },
+    {
+      "id": "r2-pace-04",
+      "axis": "pace",
+      "left": {
+        "name": "Pop-up",
+        "traits": [
+          "fresh",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Flagship",
+        "traits": [
+          "elevated",
+          "concrete"
+        ]
+      },
+      "rationale": "temporary energy vs permanent home"
+    },
+    {
+      "id": "r2-pace-05",
+      "axis": "pace",
+      "left": {
+        "name": "Same-day turnaround",
+        "traits": [
+          "electric",
+          "mainstream"
+        ]
+      },
+      "right": {
+        "name": "Slow-cooked",
+        "traits": [
+          "artisan",
+          "warm"
+        ]
+      },
+      "rationale": "speed vs care"
+    },
+    {
+      "id": "r2-pace-06",
+      "axis": "pace",
+      "left": {
+        "name": "Hot take",
+        "traits": [
+          "electric",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Field notes",
+        "traits": [
+          "editorial",
+          "intimate"
+        ]
+      },
+      "rationale": "react now vs observe first"
+    },
+    {
+      "id": "r2-pace-07",
+      "axis": "pace",
+      "left": {
+        "name": "Flash sale",
+        "traits": [
+          "mainstream",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Waiting list",
+        "traits": [
+          "cult",
+          "mysterious"
+        ]
+      },
+      "rationale": "instant vs anticipated"
+    },
+    {
+      "id": "r2-pace-08",
+      "axis": "pace",
+      "left": {
+        "name": "Voice note",
+        "traits": [
+          "warm",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Letter",
+        "traits": [
+          "artisan",
+          "intimate"
+        ]
+      },
+      "rationale": "quick candid vs considered"
+    },
+    {
+      "id": "r2-pace-09",
+      "axis": "pace",
+      "left": {
+        "name": "Speed run",
+        "traits": [
+          "athletic",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Deep dive",
+        "traits": [
+          "mysterious",
+          "editorial"
+        ]
+      },
+      "rationale": "pace vs depth"
+    },
+    {
+      "id": "r2-pace-10",
+      "axis": "pace",
+      "left": {
+        "name": "Weekend build",
+        "traits": [
+          "raw",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Five-year plan",
+        "traits": [
+          "concrete",
+          "elevated"
+        ]
+      },
+      "rationale": "short burst vs long arc"
+    },
+    {
+      "id": "r2-pace-11",
+      "axis": "pace",
+      "left": {
+        "name": "Chairlift",
+        "traits": [
+          "powder",
+          "mainstream"
+        ]
+      },
+      "right": {
+        "name": "Skin track",
+        "traits": [
+          "powder",
+          "raw"
+        ]
+      },
+      "rationale": "quick lift vs earned climb"
+    },
+    {
+      "id": "r2-pace-12",
+      "axis": "pace",
+      "left": {
+        "name": "Trend jump",
+        "traits": [
+          "fresh",
+          "mainstream"
+        ]
+      },
+      "right": {
+        "name": "Timeless piece",
+        "traits": [
+          "elevated",
+          "artisan"
+        ]
+      },
+      "rationale": "now vs always"
+    },
+    {
+      "id": "r2-pace-13",
+      "axis": "pace",
+      "left": {
+        "name": "First take",
+        "traits": [
+          "raw",
+          "fresh"
+        ]
+      },
+      "right": {
+        "name": "Final mix",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "spark vs refinement"
+    },
+    {
+      "id": "r2-pace-14",
+      "axis": "pace",
+      "left": {
+        "name": "Group chat",
+        "traits": [
+          "warm",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Offsite",
+        "traits": [
+          "intimate",
+          "global"
+        ]
+      },
+      "rationale": "constant pace vs slow focus"
+    },
+    {
+      "id": "r2-pace-15",
+      "axis": "pace",
+      "left": {
+        "name": "Drop it Friday",
+        "traits": [
+          "street",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Let it age",
+        "traits": [
+          "artisan",
+          "mysterious"
+        ]
+      },
+      "rationale": "momentum vs patience"
+    },
+    {
+      "id": "r2-pace-16",
+      "axis": "pace",
+      "left": {
+        "name": "Quick sketch",
+        "traits": [
+          "fresh",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Study",
+        "traits": [
+          "artisan",
+          "editorial"
+        ]
+      },
+      "rationale": "gesture vs detail"
+    },
+    {
+      "id": "r2-scene-01",
+      "axis": "scene",
+      "left": {
+        "name": "Basement show",
+        "traits": [
+          "cult",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Stadium tour",
+        "traits": [
+          "mainstream",
+          "spectacle"
+        ]
+      },
+      "rationale": "small loyal crowd or the biggest stage"
+    },
+    {
+      "id": "r2-scene-02",
+      "axis": "scene",
+      "left": {
+        "name": "Local legend",
+        "traits": [
+          "street",
+          "cult"
+        ]
+      },
+      "right": {
+        "name": "World tour",
+        "traits": [
+          "global",
+          "concrete"
+        ]
+      },
+      "rationale": "rooted in a scene vs everywhere"
+    },
+    {
+      "id": "r2-scene-03",
+      "axis": "scene",
+      "left": {
+        "name": "Zine",
+        "traits": [
+          "cult",
+          "artisan"
+        ]
+      },
+      "right": {
+        "name": "Magazine cover",
+        "traits": [
+          "mainstream",
+          "editorial"
+        ]
+      },
+      "rationale": "self-made vs official"
+    },
+    {
+      "id": "r2-scene-04",
+      "axis": "scene",
+      "left": {
+        "name": "Hidden bar",
+        "traits": [
+          "mysterious",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Rooftop launch",
+        "traits": [
+          "spectacle",
+          "elevated"
+        ]
+      },
+      "rationale": "discovered vs announced"
+    },
+    {
+      "id": "r2-scene-05",
+      "axis": "scene",
+      "left": {
+        "name": "B-side",
+        "traits": [
+          "cult",
+          "mysterious"
+        ]
+      },
+      "right": {
+        "name": "Radio single",
+        "traits": [
+          "mainstream",
+          "electric"
+        ]
+      },
+      "rationale": "deep cut vs hit"
+    },
+    {
+      "id": "r2-scene-06",
+      "axis": "scene",
+      "left": {
+        "name": "Skate park",
+        "traits": [
+          "street",
+          "athletic"
+        ]
+      },
+      "right": {
+        "name": "Country club",
+        "traits": [
+          "elevated",
+          "mainstream"
+        ]
+      },
+      "rationale": "street scene vs establishment"
+    },
+    {
+      "id": "r2-scene-07",
+      "axis": "scene",
+      "left": {
+        "name": "Warehouse rave",
+        "traits": [
+          "nocturnal",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Gala",
+        "traits": [
+          "elevated",
+          "spectacle"
+        ]
+      },
+      "rationale": "raw venue vs formal"
+    },
+    {
+      "id": "r2-scene-08",
+      "axis": "scene",
+      "left": {
+        "name": "Backcountry",
+        "traits": [
+          "powder",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Resort",
+        "traits": [
+          "powder",
+          "mainstream"
+        ]
+      },
+      "rationale": "off-piste vs on-piste"
+    },
+    {
+      "id": "r2-scene-09",
+      "axis": "scene",
+      "left": {
+        "name": "Indie label",
+        "traits": [
+          "cult",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "Major label",
+        "traits": [
+          "mainstream",
+          "global"
+        ]
+      },
+      "rationale": "independent vs big machine"
+    },
+    {
+      "id": "r2-scene-10",
+      "axis": "scene",
+      "left": {
+        "name": "Corner store",
+        "traits": [
+          "street",
+          "warm"
+        ]
+      },
+      "right": {
+        "name": "Department store",
+        "traits": [
+          "mainstream",
+          "concrete"
+        ]
+      },
+      "rationale": "neighborhood vs mass"
+    },
+    {
+      "id": "r2-scene-11",
+      "axis": "scene",
+      "left": {
+        "name": "Cult film",
+        "traits": [
+          "cult",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Blockbuster",
+        "traits": [
+          "mainstream",
+          "spectacle"
+        ]
+      },
+      "rationale": "devoted few vs everyone"
+    },
+    {
+      "id": "r2-scene-12",
+      "axis": "scene",
+      "left": {
+        "name": "Street team",
+        "traits": [
+          "street",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Ad buy",
+        "traits": [
+          "mainstream",
+          "concrete"
+        ]
+      },
+      "rationale": "grassroots vs paid reach"
+    },
+    {
+      "id": "r2-scene-13",
+      "axis": "scene",
+      "left": {
+        "name": "Open mic",
+        "traits": [
+          "raw",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Award show",
+        "traits": [
+          "spectacle",
+          "elevated"
+        ]
+      },
+      "rationale": "proving ground vs prestige"
+    },
+    {
+      "id": "r2-scene-14",
+      "axis": "scene",
+      "left": {
+        "name": "Thrift find",
+        "traits": [
+          "cult",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "New season",
+        "traits": [
+          "fresh",
+          "mainstream"
+        ]
+      },
+      "rationale": "discovery vs latest"
+    },
+    {
+      "id": "r2-scene-15",
+      "axis": "scene",
+      "left": {
+        "name": "Late-night set",
+        "traits": [
+          "nocturnal",
+          "cult"
+        ]
+      },
+      "right": {
+        "name": "Main stage at noon",
+        "traits": [
+          "mainstream",
+          "warm"
+        ]
+      },
+      "rationale": "after hours vs daylight crowd"
+    },
+    {
+      "id": "r2-scene-16",
+      "axis": "scene",
+      "left": {
+        "name": "Word of mouth",
+        "traits": [
+          "intimate",
+          "cult"
+        ]
+      },
+      "right": {
+        "name": "Billboard",
+        "traits": [
+          "concrete",
+          "mainstream"
+        ]
+      },
+      "rationale": "earned vs bought"
+    },
+    {
+      "id": "r2-collide-01",
+      "axis": "collide",
+      "left": {
+        "name": "Odd-couple collab",
+        "traits": [
+          "culture",
+          "fresh"
+        ]
+      },
+      "right": {
+        "name": "Proven formula",
+        "traits": [
+          "mainstream",
+          "warm"
+        ]
+      },
+      "rationale": "unexpected collisions vs the safe repeat"
+    },
+    {
+      "id": "r2-collide-02",
+      "axis": "collide",
+      "left": {
+        "name": "Mischief meets luxury",
+        "traits": [
+          "street",
+          "elevated"
+        ]
+      },
+      "right": {
+        "name": "Luxury as usual",
+        "traits": [
+          "elevated",
+          "editorial"
+        ]
+      },
+      "rationale": "clash of codes vs one code"
+    },
+    {
+      "id": "r2-collide-03",
+      "axis": "collide",
+      "left": {
+        "name": "Snowboard at a gallery",
+        "traits": [
+          "powder",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "Snowboard at the mountain",
+        "traits": [
+          "powder",
+          "athletic"
+        ]
+      },
+      "rationale": "out-of-context vs expected setting"
+    },
+    {
+      "id": "r2-collide-04",
+      "axis": "collide",
+      "left": {
+        "name": "Chef plus DJ",
+        "traits": [
+          "culture",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Chef plus menu",
+        "traits": [
+          "artisan",
+          "warm"
+        ]
+      },
+      "rationale": "crossover vs classic pairing"
+    },
+    {
+      "id": "r2-collide-05",
+      "axis": "collide",
+      "left": {
+        "name": "Mashup",
+        "traits": [
+          "culture",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Original recipe",
+        "traits": [
+          "artisan",
+          "warm"
+        ]
+      },
+      "rationale": "remix vs faithful"
+    },
+    {
+      "id": "r2-collide-06",
+      "axis": "collide",
+      "left": {
+        "name": "Streetwear on the runway",
+        "traits": [
+          "street",
+          "elevated"
+        ]
+      },
+      "right": {
+        "name": "Couture on the runway",
+        "traits": [
+          "elevated",
+          "editorial"
+        ]
+      },
+      "rationale": "high-low vs high-high"
+    },
+    {
+      "id": "r2-collide-07",
+      "axis": "collide",
+      "left": {
+        "name": "Athlete as artist",
+        "traits": [
+          "athletic",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "Athlete as athlete",
+        "traits": [
+          "athletic",
+          "mainstream"
+        ]
+      },
+      "rationale": "unexpected role vs expected"
+    },
+    {
+      "id": "r2-collide-08",
+      "axis": "collide",
+      "left": {
+        "name": "Ice and fire",
+        "traits": [
+          "powder",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Ice and ice",
+        "traits": [
+          "powder",
+          "fresh"
+        ]
+      },
+      "rationale": "contrast vs harmony"
+    },
+    {
+      "id": "r2-collide-09",
+      "axis": "collide",
+      "left": {
+        "name": "New city every time",
+        "traits": [
+          "global",
+          "fresh"
+        ]
+      },
+      "right": {
+        "name": "Same city, better",
+        "traits": [
+          "concrete",
+          "warm"
+        ]
+      },
+      "rationale": "new terrain vs depth in one place"
+    },
+    {
+      "id": "r2-collide-10",
+      "axis": "collide",
+      "left": {
+        "name": "Strangers at one table",
+        "traits": [
+          "intimate",
+          "culture"
+        ]
+      },
+      "right": {
+        "name": "Friends at one table",
+        "traits": [
+          "intimate",
+          "warm"
+        ]
+      },
+      "rationale": "new mix vs familiar circle"
+    },
+    {
+      "id": "r2-collide-11",
+      "axis": "collide",
+      "left": {
+        "name": "Brand meets band",
+        "traits": [
+          "culture",
+          "spectacle"
+        ]
+      },
+      "right": {
+        "name": "Brand meets brand",
+        "traits": [
+          "mainstream",
+          "concrete"
+        ]
+      },
+      "rationale": "culture collab vs co-marketing"
+    },
+    {
+      "id": "r2-collide-12",
+      "axis": "collide",
+      "left": {
+        "name": "Swap the venue",
+        "traits": [
+          "fresh",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Book the usual",
+        "traits": [
+          "mainstream",
+          "warm"
+        ]
+      },
+      "rationale": "surprise setting vs reliable"
+    },
+    {
+      "id": "r2-collide-13",
+      "axis": "collide",
+      "left": {
+        "name": "Remix the classic",
+        "traits": [
+          "fresh",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Restore the classic",
+        "traits": [
+          "artisan",
+          "elevated"
+        ]
+      },
+      "rationale": "reinterpret vs preserve"
+    },
+    {
+      "id": "r2-collide-14",
+      "axis": "collide",
+      "left": {
+        "name": "Cold plunge after the party",
+        "traits": [
+          "powder",
+          "nocturnal"
+        ]
+      },
+      "right": {
+        "name": "Nightcap after the party",
+        "traits": [
+          "warm",
+          "nocturnal"
+        ]
+      },
+      "rationale": "jolt vs comfort"
+    },
+    {
+      "id": "r2-collide-15",
+      "axis": "collide",
+      "left": {
+        "name": "Global sound, local crowd",
+        "traits": [
+          "global",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Local sound, local crowd",
+        "traits": [
+          "street",
+          "warm"
+        ]
+      },
+      "rationale": "import vs homegrown"
+    },
+    {
+      "id": "r2-collide-16",
+      "axis": "collide",
+      "left": {
+        "name": "Wildcard guest",
+        "traits": [
+          "mysterious",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Confirmed lineup",
+        "traits": [
+          "mainstream",
+          "concrete"
+        ]
+      },
+      "rationale": "surprise vs certainty"
+    },
+    {
+      "id": "r2-voice-01",
+      "axis": "voice",
+      "left": {
+        "name": "Say it straight",
+        "traits": [
+          "warm",
+          "raw"
+        ]
+      },
+      "right": {
+        "name": "Say it beautifully",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "candid voice vs crafted voice"
+    },
+    {
+      "id": "r2-voice-02",
+      "axis": "voice",
+      "left": {
+        "name": "Inside joke",
+        "traits": [
+          "cult",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Big reveal",
+        "traits": [
+          "spectacle",
+          "global"
+        ]
+      },
+      "rationale": "insider tone vs broadcast"
+    },
+    {
+      "id": "r2-voice-03",
+      "axis": "voice",
+      "left": {
+        "name": "Handwritten note",
+        "traits": [
+          "warm",
+          "artisan"
+        ]
+      },
+      "right": {
+        "name": "Press release",
+        "traits": [
+          "concrete",
+          "editorial"
+        ]
+      },
+      "rationale": "personal touch vs official"
+    },
+    {
+      "id": "r2-voice-04",
+      "axis": "voice",
+      "left": {
+        "name": "Limited drop",
+        "traits": [
+          "fresh",
+          "cult"
+        ]
+      },
+      "right": {
+        "name": "Crowd favorite",
+        "traits": [
+          "mainstream",
+          "intimate"
+        ]
+      },
+      "rationale": "scarcity vs beloved"
+    },
+    {
+      "id": "r2-voice-05",
+      "axis": "voice",
+      "left": {
+        "name": "Text back",
+        "traits": [
+          "warm",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Auto-reply",
+        "traits": [
+          "concrete",
+          "anonymity"
+        ]
+      },
+      "rationale": "human vs system"
+    },
+    {
+      "id": "r2-voice-06",
+      "axis": "voice",
+      "left": {
+        "name": "Behind the scenes",
+        "traits": [
+          "raw",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Final campaign",
+        "traits": [
+          "spectacle",
+          "editorial"
+        ]
+      },
+      "rationale": "process shown vs polish shown"
+    },
+    {
+      "id": "r2-voice-07",
+      "axis": "voice",
+      "left": {
+        "name": "Dry humor",
+        "traits": [
+          "powder",
+          "mysterious"
+        ]
+      },
+      "right": {
+        "name": "Big laugh",
+        "traits": [
+          "warm",
+          "spectacle"
+        ]
+      },
+      "rationale": "cool deadpan vs open warmth"
+    },
+    {
+      "id": "r2-voice-08",
+      "axis": "voice",
+      "left": {
+        "name": "Three words",
+        "traits": [
+          "fresh",
+          "powder"
+        ]
+      },
+      "right": {
+        "name": "Three paragraphs",
+        "traits": [
+          "editorial",
+          "intimate"
+        ]
+      },
+      "rationale": "concise vs explained"
+    },
+    {
+      "id": "r2-voice-09",
+      "axis": "voice",
+      "left": {
+        "name": "First names",
+        "traits": [
+          "warm",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Job titles",
+        "traits": [
+          "concrete",
+          "elevated"
+        ]
+      },
+      "rationale": "people vs hierarchy"
+    },
+    {
+      "id": "r2-voice-10",
+      "axis": "voice",
+      "left": {
+        "name": "Cold open",
+        "traits": [
+          "powder",
+          "electric"
+        ]
+      },
+      "right": {
+        "name": "Warm welcome",
+        "traits": [
+          "warm",
+          "intimate"
+        ]
+      },
+      "rationale": "ice vs hug"
+    },
+    {
+      "id": "r2-voice-11",
+      "axis": "voice",
+      "left": {
+        "name": "Lowercase",
+        "traits": [
+          "fresh",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Title Case",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "casual vs formal"
+    },
+    {
+      "id": "r2-voice-12",
+      "axis": "voice",
+      "left": {
+        "name": "Honest no",
+        "traits": [
+          "raw",
+          "warm"
+        ]
+      },
+      "right": {
+        "name": "Polite maybe",
+        "traits": [
+          "anonymity",
+          "mainstream"
+        ]
+      },
+      "rationale": "candor vs safety"
+    },
+    {
+      "id": "r2-voice-13",
+      "axis": "voice",
+      "left": {
+        "name": "Show the scars",
+        "traits": [
+          "raw",
+          "intimate"
+        ]
+      },
+      "right": {
+        "name": "Show the trophy",
+        "traits": [
+          "spectacle",
+          "elevated"
+        ]
+      },
+      "rationale": "vulnerable vs triumphant"
+    },
+    {
+      "id": "r2-voice-14",
+      "axis": "voice",
+      "left": {
+        "name": "Nickname",
+        "traits": [
+          "warm",
+          "street"
+        ]
+      },
+      "right": {
+        "name": "Full name",
+        "traits": [
+          "editorial",
+          "elevated"
+        ]
+      },
+      "rationale": "familiar vs formal"
+    },
+    {
+      "id": "r2-voice-15",
+      "axis": "voice",
+      "left": {
+        "name": "Chill",
+        "traits": [
+          "powder",
+          "fresh"
+        ]
+      },
+      "right": {
+        "name": "Hyped",
+        "traits": [
+          "electric",
+          "spectacle"
+        ]
+      },
+      "rationale": "cool calm vs high energy"
+    },
+    {
+      "id": "r2-voice-16",
+      "axis": "voice",
+      "left": {
+        "name": "Postcard",
+        "traits": [
+          "warm",
+          "global"
+        ]
+      },
+      "right": {
+        "name": "Newsletter",
+        "traits": [
+          "concrete",
+          "mainstream"
+        ]
+      },
+      "rationale": "personal note vs broadcast"
+    }
+  ]
+}
