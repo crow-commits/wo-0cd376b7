@@ -1,9 +1,12 @@
 'use strict';
 
 // Deck scoring and the public view of a game.
-// Traits never leave this module. Other players' picks and words are added
-// to a response only after every player has finished the rounds that are on.
-// Picks for cards outside the active set are ignored here and never deleted.
+// Personal results come from the current AI job. The team view is built from
+// each player's most recent finished run (AI words and that run's picks),
+// including while they are mid-replay. Earlier runs never count. Team data is
+// added to an authenticated response only after all three have at least one
+// finished run with AI words. Picks for cards outside the active set are
+// ignored here and never deleted.
 
 const { round2, canSelfReset } = require('./config');
 
@@ -280,6 +283,180 @@ function scoredCards(cards, phase) {
   return activeCards(cards);
 }
 
+function completeAiWords(rec) {
+  if (!rec || rec.status !== 'done' || !Array.isArray(rec.words)) return null;
+  const words = [];
+  const seen = new Set();
+  for (const item of rec.words) {
+    if (!item || typeof item.word !== 'string') continue;
+    const word = item.word.trim().toLowerCase();
+    if (!/^[a-z]+$/.test(word) || seen.has(word)) continue;
+    seen.add(word);
+    const reason = typeof item.reason === 'string' ? item.reason.trim() : '';
+    words.push({ word: word, reason: reason });
+  }
+  return words.length >= 5 ? words.slice(0, 5) : null;
+}
+
+// The run the team view uses: the current job if it is done, otherwise the
+// most recent history entry that has five AI words and a full set of picks.
+// A mid-replay (empty or partial current picks, no new AI yet) still returns
+// that last finished run. Earlier history is ignored.
+function latestFinishedRun(state, playerId, total) {
+  const currentPicks = (state.picks && state.picks[playerId]) || {};
+  const currentAi = state.ai && state.ai[playerId];
+  const currentWords = completeAiWords(currentAi);
+  if (currentWords && answeredCount(currentPicks, total) >= total) {
+    return {
+      picks: currentPicks,
+      words: currentWords,
+      runId: currentAi.runId || ('current-' + playerId),
+      finishedAt: currentAi.finishedAt || null,
+    };
+  }
+  const hist = (state.pickHistory && state.pickHistory[playerId]) || [];
+  for (let i = hist.length - 1; i >= 0; i--) {
+    const entry = hist[i] || {};
+    const words = completeAiWords(entry.ai);
+    const picks = entry.picks && typeof entry.picks === 'object' && !Array.isArray(entry.picks) ? entry.picks : {};
+    if (words && answeredCount(picks, total) >= total) {
+      return {
+        picks: picks,
+        words: words,
+        runId: (entry.ai && entry.ai.runId) || ('history-' + playerId + '-' + i),
+        finishedAt: (entry.ai && entry.ai.finishedAt) || entry.resetAt || null,
+      };
+    }
+  }
+  return null;
+}
+
+function teamFinished(state, playerId, total) {
+  return !!latestFinishedRun(state, playerId, total);
+}
+
+function allTeamFinished(state, cards) {
+  const total = activeTotal(cards);
+  return PLAYERS.every((player) => teamFinished(state, player.id, total));
+}
+
+function teamFingerprint(state, cards) {
+  const total = activeTotal(cards);
+  return PLAYERS.map((player) => {
+    const run = latestFinishedRun(state, player.id, total);
+    return run ? String(run.runId) : '-';
+  }).join('|');
+}
+
+function byShareThenWord(a, b) {
+  return b.combined - a.combined || a.id.localeCompare(b.id);
+}
+
+function exactThemes(sharedAll, sharedTwo) {
+  return sharedAll.concat(sharedTwo).map((word) => ({
+    label: word.id,
+    who: word.who.slice(),
+    members: word.who.map((id) => ({ id: id, word: word.id })),
+  }));
+}
+
+function cardCompare(cardList, picksById) {
+  const agreements = [];
+  const splits = [];
+  for (const card of cardList) {
+    const left = [];
+    const right = [];
+    for (const player of PLAYERS) {
+      const side = (picksById[player.id] || {})[String(card.number)];
+      if (side === 'left') left.push(player.id);
+      else if (side === 'right') right.push(player.id);
+    }
+    const round = card.number <= ROUND_LENGTH ? 1 : 2;
+    const view = {
+      number: card.number,
+      round: round,
+      index: round === 1 ? card.number : card.number - ROUND_LENGTH,
+      of: ROUND_LENGTH,
+      left: { name: card.left.name, players: left, note: card.left.note || '' },
+      right: { name: card.right.name, players: right, note: card.right.note || '' },
+    };
+    if (left.length === 3 || right.length === 3) agreements.push(view);
+    else splits.push(view);
+  }
+  return { agreements: agreements, splits: splits };
+}
+
+function buildAiTeam(cards, state, synthesis) {
+  const total = activeTotal(cards);
+  const runs = {};
+  for (const player of PLAYERS) {
+    const run = latestFinishedRun(state, player.id, total);
+    if (!run) return null;
+    runs[player.id] = run;
+  }
+
+  const index = {};
+  for (const player of PLAYERS) {
+    runs[player.id].words.forEach((item, i) => {
+      if (!index[item.word]) {
+        index[item.word] = { id: item.word, word: capWord(item.word), combined: 0, who: [], share: 0, ranks: {} };
+      }
+      const row = index[item.word];
+      row.who.push(player.id);
+      row.ranks[player.id] = i + 1;
+      row.share = row.who.length;
+      row.combined += 5 - i;
+    });
+  }
+  const grouped = Object.keys(index).map((id) => index[id]);
+  const sharedAll = grouped.filter((word) => word.share === 3).sort(byShareThenWord);
+  const sharedTwo = grouped.filter((word) => word.share === 2).sort(byShareThenWord);
+  const onlyOne = grouped.filter((word) => word.share === 1).sort(byShareThenWord);
+
+  const picksById = {};
+  for (const player of PLAYERS) picksById[player.id] = runs[player.id].picks;
+  const compared = cardCompare(activeCards(cards), picksById);
+
+  const key = teamFingerprint(state, cards);
+  let themes = exactThemes(sharedAll, sharedTwo);
+  let themesStatus = 'fallback';
+  if (synthesis && synthesis.key === key && synthesis.status === 'done' && Array.isArray(synthesis.themes) && synthesis.themes.length) {
+    themes = synthesis.themes;
+    themesStatus = 'done';
+  } else if (synthesis && synthesis.key === key && synthesis.status === 'pending') {
+    themesStatus = 'pending';
+  }
+
+  let definitionIds = sharedAll.map((word) => word.id).concat(sharedTwo.map((word) => word.id));
+  if (definitionIds.length > 5) definitionIds = definitionIds.slice(0, 5);
+  const definitionLine = definitionIds.length
+    ? sentenceFromIds(definitionIds)
+    : 'Three reads of Glacier.';
+
+  return {
+    players: PLAYERS.map((player) => ({
+      id: player.id,
+      name: player.name,
+      initials: player.initials,
+      topWords: runs[player.id].words.map((item, i) => ({
+        id: item.word,
+        word: capWord(item.word),
+        reason: item.reason,
+        rank: i + 1,
+      })),
+    })),
+    sharedAll: sharedAll,
+    sharedTwo: sharedTwo,
+    onlyOne: onlyOne,
+    themes: themes,
+    themesStatus: themesStatus,
+    definitionWords: definitionIds.map((id, i) => (i === 0 ? capWord(id) : id)),
+    definitionLine: definitionLine,
+    agreements: compared.agreements,
+    splits: compared.splits,
+  };
+}
+
 function rosterView(state, cards) {
   const total = activeTotal(cards);
   return PLAYERS.map((player) => {
@@ -288,16 +465,15 @@ function rosterView(state, cards) {
       id: player.id,
       name: player.name,
       initials: player.initials,
-      finished: answered >= total,
-      started: answered > 0,
+      finished: teamFinished(state, player.id, total),
+      started: answered > 0 || teamFinished(state, player.id, total),
       you: false,
     };
   });
 }
 
 function allFinished(state, cards) {
-  const total = activeTotal(cards);
-  return PLAYERS.every((player) => answeredCount(state.picks[player.id] || {}, total) >= total);
+  return allTeamFinished(state, cards);
 }
 
 function ownScore(cards, picks, phase) {
@@ -330,7 +506,7 @@ function publicState(cards, state, playerId) {
   const opened = openedRound(state, playerId, cards.length);
   const phase = phaseFor(cards, answered, opened);
   const finished = phase === 'result';
-  const everyone = allFinished(state, cards);
+  const everyone = allTeamFinished(state, cards);
   const you = PLAYERS.find((player) => player.id === playerId);
   const roster = rosterView(state, cards).map((person) => {
     person.you = person.id === playerId;
@@ -351,8 +527,11 @@ function publicState(cards, state, playerId) {
     team: null,
   };
 
-  // Results come only from the AI job (see server/ai.js). No trait tally.
+  // Personal results come only from the current AI job (see server/ai.js).
   if (phase === 'roundResult' || phase === 'result') body.ai = aiView(state, playerId);
+  // Team data only after all three have a finished run, and only in this
+  // authenticated payload. Mid-replay still uses each person's last run.
+  if (everyone) body.team = buildAiTeam(cards, state, state.teamSynthesis);
   if (canSelfReset(playerId)) body.canReset = true;
   return body;
 }
@@ -394,6 +573,11 @@ module.exports = {
   publicState,
   validatePick,
   buildTeam,
+  buildAiTeam,
+  latestFinishedRun,
+  allTeamFinished,
+  teamFingerprint,
+  completeAiWords,
   canContinue,
   gameInfo,
 };

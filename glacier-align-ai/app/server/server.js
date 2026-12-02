@@ -8,7 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { PLAYERS, loadDeck, publicState, validatePick, canContinue, answeredCount, activeTotal } = require('./game');
+const { PLAYERS, loadDeck, publicState, validatePick, canContinue, answeredCount, activeTotal, allTeamFinished, teamFingerprint, buildAiTeam } = require('./game');
 const pin = require('./pin');
 const ai = require('./ai');
 const { canSelfReset } = require('./config');
@@ -82,13 +82,28 @@ function ensureAiJob(state, playerId, force) {
   return true;
 }
 
+// Must be called inside withLock. Starts at most one synthesis job per fingerprint.
+function ensureTeamJob(state) {
+  if (!allTeamFinished(state, cards)) return false;
+  const key = teamFingerprint(state, cards);
+  if (!key || key.split('|').some((part) => !part || part === '-')) return false;
+  const rec = state.teamSynthesis;
+  if (rec && rec.key === key && (rec.status === 'done' || rec.status === 'pending' || rec.status === 'error')) {
+    if (rec.status === 'pending' && !aiQueue.some((j) => j.kind === 'team' && j.key === key) && aiCurrent !== key) {
+      aiQueue.push({ kind: 'team', key: key, runId: key });
+      setImmediate(pumpAi);
+    }
+    return false;
+  }
+  state.teamSynthesis = { key: key, status: 'pending', startedAt: new Date().toISOString() };
+  aiQueue.push({ kind: 'team', key: key, runId: key });
+  setImmediate(pumpAi);
+  return true;
+}
+
 let aiCurrent = null;
-async function pumpAi() {
-  if (aiBusy) return;
-  const job = aiQueue.shift();
-  if (!job) return;
-  aiBusy = true;
-  aiCurrent = job.runId;
+
+async function runDescribeJob(job) {
   let outcome;
   try {
     const picks = (currentState().picks[job.playerId]) || {};
@@ -104,11 +119,51 @@ async function pumpAi() {
     const rec = fresh.ai && fresh.ai[job.playerId];
     if (!rec || rec.runId !== job.runId) return;   // Play again happened; drop it.
     fresh.ai[job.playerId] = Object.assign({ runId: rec.runId, startedAt: rec.startedAt, tries: rec.tries, finishedAt: new Date().toISOString() }, outcome);
+    ensureTeamJob(fresh);
     writeAtomic(DATA, fresh);
   });
-  aiBusy = false;
-  aiCurrent = null;
-  setImmediate(pumpAi);
+}
+
+async function runTeamJob(job) {
+  const snapshot = currentState();
+  if (!allTeamFinished(snapshot, cards) || teamFingerprint(snapshot, cards) !== job.key) return;
+  const draft = buildAiTeam(cards, snapshot, null);
+  if (!draft) return;
+  let outcome;
+  try {
+    const result = await ai.synthesizeTeam(draft.players, DATA);
+    outcome = { status: 'done', themes: result.themes, ms: result.ms, attempts: result.attempts, provider: result.provider, model: result.model };
+    console.log('ai: team synthesis in ' + result.ms + 'ms (attempts ' + result.attempts + ')');
+  } catch (err) {
+    outcome = { status: 'error', error: (err && err.kind) || 'error' };
+    console.log('ai: team synthesis failed (' + outcome.error + ')');
+  }
+  await withLock(() => {
+    const fresh = currentState();
+    if (teamFingerprint(fresh, cards) !== job.key) return;  // A newer run finished; drop this.
+    fresh.teamSynthesis = Object.assign({
+      key: job.key,
+      startedAt: (fresh.teamSynthesis && fresh.teamSynthesis.startedAt) || new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+    }, outcome);
+    writeAtomic(DATA, fresh);
+  });
+}
+
+async function pumpAi() {
+  if (aiBusy) return;
+  const job = aiQueue.shift();
+  if (!job) return;
+  aiBusy = true;
+  aiCurrent = job.runId;
+  try {
+    if (job.kind === 'team') await runTeamJob(job);
+    else await runDescribeJob(job);
+  } finally {
+    aiBusy = false;
+    aiCurrent = null;
+    setImmediate(pumpAi);
+  }
 }
 
 function boot() {
@@ -126,6 +181,11 @@ function boot() {
   for (const player of PLAYERS) {
     const rec = state.ai && state.ai[player.id];
     if (rec && rec.status === 'pending') aiQueue.push({ playerId: player.id, runId: rec.runId });
+  }
+  if (state.teamSynthesis && state.teamSynthesis.status === 'pending' && state.teamSynthesis.key) {
+    aiQueue.push({ kind: 'team', key: state.teamSynthesis.key, runId: state.teamSynthesis.key });
+  } else if (ensureTeamJob(state)) {
+    // queued a fresh synthesis; state already updated
   }
   writeAtomic(DATA, state);
   writeLinks(LINKS, baseUrl(), state);
@@ -322,16 +382,18 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/me' && req.method === 'GET') {
     let view = null;
-    if (finishedPlayer(state, playerId) && !(state.ai && state.ai[playerId])) {
-      await withLock(() => {
-        const fresh = currentState();
-        if (ensureAiJob(fresh, playerId, false)) writeAtomic(DATA, fresh);
-        view = publicState(cards, fresh, playerId);
-      });
-    } else {
-      if (state.ai && state.ai[playerId] && state.ai[playerId].status === 'pending') ensureAiJob(state, playerId, false);
-      view = publicState(cards, state, playerId);
-    }
+    await withLock(() => {
+      const fresh = currentState();
+      let dirty = false;
+      if (finishedPlayer(fresh, playerId) && !(fresh.ai && fresh.ai[playerId])) {
+        if (ensureAiJob(fresh, playerId, false)) dirty = true;
+      } else if (fresh.ai && fresh.ai[playerId] && fresh.ai[playerId].status === 'pending') {
+        ensureAiJob(fresh, playerId, false);
+      }
+      if (ensureTeamJob(fresh)) dirty = true;
+      if (dirty) writeAtomic(DATA, fresh);
+      view = publicState(cards, fresh, playerId);
+    });
     send(res, 200, view);
     return;
   }

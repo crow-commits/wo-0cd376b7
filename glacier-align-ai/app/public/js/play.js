@@ -394,6 +394,10 @@
     sheet.classList.remove('ai-ready');
     setWeather('clear', model.answered);
     setScreen('result');
+    $('team-btn').hidden = false;
+    updateTeamButton();
+    syncReplay();
+    poll();
     if (!reduced) {
       void sheet.offsetWidth;
       sheet.classList.add('ai-ready');
@@ -433,17 +437,54 @@
     clearTimeout(pollTimer);
   }
 
+  var lastTeamSig = '';
+
+  function teamSig(team) {
+    if (!team) return '';
+    try {
+      return JSON.stringify({
+        w: team.players.map(function (p) { return (p.topWords || []).map(function (word) { return word.id; }); }),
+        s: team.themesStatus,
+        t: (team.themes || []).map(function (theme) { return theme.label; }),
+        line: team.definitionLine
+      });
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function pollNeeded() {
+    var screen = document.body.dataset.screen;
+    if (!model) return false;
+    if (screen === 'team') return true;
+    if (screen !== 'result') return false;
+    if (!model.allFinished) return true;
+    return !!(model.team && model.team.themesStatus === 'pending');
+  }
+
   function poll() {
     stopPoll();
-    if (document.body.dataset.screen !== 'result' || !model || model.allFinished) return;
+    if (!pollNeeded()) return;
     pollTimer = setTimeout(function () {
       api('/api/me').then(function (next) {
         model = next;
-        if (document.body.dataset.screen !== 'result') return;
-        updateTeamButton();
-        if (!model.allFinished) poll();
+        var screen = document.body.dataset.screen;
+        if (screen === 'result') {
+          updateTeamButton();
+        } else if (screen === 'team') {
+          if (model.allFinished && model.team) {
+            var sig = teamSig(model.team);
+            if (sig && sig !== lastTeamSig) showTeam();
+          } else {
+            showResult();
+            return;
+          }
+        } else {
+          return;
+        }
+        if (pollNeeded()) poll();
       }).catch(function () {
-        if (document.body.dataset.screen === 'result') poll();
+        if (pollNeeded()) poll();
       });
     }, 3000);
   }
@@ -500,10 +541,19 @@
       var list = document.createElement('ul');
       person.topWords.forEach(function (word) {
         var li = document.createElement('li');
+        var line = document.createElement('div');
+        line.className = 'word-line';
         var dot = document.createElement('i');
         dot.className = 'dot s' + shareOf(word.id);
-        li.appendChild(dot);
-        li.appendChild(document.createTextNode(word.word));
+        line.appendChild(dot);
+        line.appendChild(document.createTextNode(word.word));
+        li.appendChild(line);
+        if (word.reason) {
+          var why = document.createElement('p');
+          why.className = 'why';
+          why.textContent = word.reason;
+          li.appendChild(why);
+        }
         list.appendChild(li);
       });
       card.appendChild(list);
@@ -554,6 +604,42 @@
         }
       });
       mobile.appendChild(grid);
+    }
+
+    if (team.themesStatus === 'pending') {
+      var pending = document.createElement('p');
+      pending.className = 'fine theme-pending';
+      pending.textContent = 'Checking for related themes…';
+      mobile.appendChild(pending);
+    }
+    if (team.themesStatus === 'done' && team.themes && team.themes.length) {
+      var themeHead = document.createElement('p');
+      themeHead.className = 'group-label';
+      var themeName = document.createElement('span');
+      themeName.textContent = 'Shared themes';
+      var themeCount = document.createElement('span');
+      themeCount.textContent = team.themes.length === 1 ? '1 theme' : team.themes.length + ' themes';
+      themeHead.appendChild(themeName);
+      themeHead.appendChild(themeCount);
+      mobile.appendChild(themeHead);
+      var themeGrid = document.createElement('div');
+      themeGrid.className = 'theme-grid';
+      team.themes.forEach(function (theme) {
+        var tile = document.createElement('article');
+        tile.className = 'theme-card';
+        var h = document.createElement('h3');
+        h.textContent = theme.label;
+        tile.appendChild(h);
+        var bits = document.createElement('p');
+        bits.className = 'theme-words';
+        bits.textContent = (theme.members || []).map(function (m) { return m.word; }).filter(function (word, i, all) {
+          return all.indexOf(word) === i;
+        }).join(' · ');
+        tile.appendChild(bits);
+        tile.appendChild(faces(theme.who || []));
+        themeGrid.appendChild(tile);
+      });
+      mobile.appendChild(themeGrid);
     }
 
     group('Shared by all three', team.sharedAll, 'all');
@@ -617,6 +703,26 @@
     addGroup('Only one person', team.onlyOne);
     table.appendChild(tbody);
     desktop.appendChild(table);
+    if (team.themesStatus === 'done' && team.themes && team.themes.length) {
+      var deskThemes = document.createElement('div');
+      deskThemes.className = 'theme-grid desktop-themes';
+      team.themes.forEach(function (theme) {
+        var tile = document.createElement('article');
+        tile.className = 'theme-card';
+        var h = document.createElement('h3');
+        h.textContent = theme.label;
+        tile.appendChild(h);
+        var bits = document.createElement('p');
+        bits.className = 'theme-words';
+        bits.textContent = (theme.members || []).map(function (m) { return m.word; }).filter(function (word, i, all) {
+          return all.indexOf(word) === i;
+        }).join(' · ');
+        tile.appendChild(bits);
+        tile.appendChild(faces(theme.who || []));
+        deskThemes.appendChild(tile);
+      });
+      desktop.insertBefore(deskThemes, table);
+    }
     root.appendChild(desktop);
   }
 
@@ -681,7 +787,6 @@
 
   function showTeam() {
     if (!model || !model.allFinished || !model.team) return;
-    stopPoll();
     setWeather('clear', model.total || model.answered);
     showDefinition(model.team.definitionLine, true);
     var game = model.game;
@@ -690,10 +795,12 @@
       : 'All three finished · ' + game.cards + ' cards each · both rounds';
     renderWords($('pane-words'));
     renderCards($('pane-cards'));
+    lastTeamSig = teamSig(model.team);
     setScreen('team');
     if (location.hash !== '#team') history.replaceState(null, '', location.pathname + '#team');
     sizeFog();
     syncReplay();
+    poll();
   }
 
   function applyCopy() {
@@ -712,11 +819,13 @@
 
   function showResult() {
     $('continue-round').hidden = true;
-    $('team-btn').hidden = true;
-    $('waiting').hidden = true;
     stopPoll();
     if (aiReady(model && model.ai)) revealResults(model.ai);
-    else showHold();
+    else {
+      $('team-btn').hidden = true;
+      $('waiting').hidden = true;
+      showHold();
+    }
   }
 
   function syncReplay() {

@@ -7,7 +7,7 @@
 //
 // Provider is pluggable by env. Keys are read from env only, never logged,
 // never sent to the client.
-//   ALIGN_AI_PROVIDER   ollama (default) | xai | openai
+//   ALIGN_AI_PROVIDER   ollama (default) | xai | openai | test
 //   ALIGN_AI_MODEL      model name (default qwen2.5:7b-instruct for ollama)
 //   ALIGN_AI_URL        base URL override (ollama default http://127.0.0.1:11434)
 //   ALIGN_AI_TIMEOUT_MS per-attempt timeout (default 120000)
@@ -221,6 +221,9 @@ async function describe(cards, picks, dataFile) {
     err.kind = 'invalid';
     throw err;
   }
+  if (PROVIDER === 'test') {
+    return { words: testWordsForPicks(cards, picks), attempts: 1, ms: Date.now() - started, provider: 'test', model: 'fixture' };
+  }
   let feedback = '';
   let kept = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -250,4 +253,243 @@ async function describe(cards, picks, dataFile) {
   throw err;
 }
 
-module.exports = { describe, validate, describePicks, PROVIDER, MODEL };
+function pickLine(cards, picks, number) {
+  const card = cards.find((c) => c.number === number);
+  if (!card) return null;
+  const side = picks[String(number)];
+  if (side !== 'left' && side !== 'right') return null;
+  const other = side === 'left' ? 'right' : 'left';
+  return { chosen: card[side].name, passed: card[other].name };
+}
+
+function fixtureReason(cards, picks, a, b) {
+  const first = pickLine(cards, picks, a);
+  const second = pickLine(cards, picks, b);
+  if (!first || !second) return 'Chose one option over the other across the 30 cards.';
+  return 'Chose ' + first.chosen + ' over ' + first.passed + ', chose ' + second.chosen + ' over ' + second.passed + '.';
+}
+
+// Deterministic palettes for ALIGN_AI_PROVIDER=test (throwaway tests only).
+// All-left, all-right and mixed runs get clearly different word sets, with
+// some exact overlaps so the team view can be asserted.
+function testWordsForPicks(cards, picks) {
+  const total = cards.length;
+  let lefts = 0;
+  for (const card of cards) {
+    if (picks[String(card.number)] === 'left') lefts += 1;
+  }
+  const reason = (i, j) => fixtureReason(cards, picks, i, j);
+  const left = [
+    { word: 'bold', reason: reason(1, 2) },
+    { word: 'dynamic', reason: reason(3, 4) },
+    { word: 'urban', reason: reason(5, 6) },
+    { word: 'adventurous', reason: reason(7, 8) },
+    { word: 'social', reason: reason(9, 10) },
+  ];
+  const right = [
+    { word: 'intimate', reason: reason(1, 2) },
+    { word: 'quiet', reason: reason(3, 4) },
+    { word: 'crafted', reason: reason(5, 6) },
+    { word: 'careful', reason: reason(7, 8) },
+    { word: 'warm', reason: reason(9, 10) },
+  ];
+  const mix = [
+    { word: 'bold', reason: reason(1, 2) },
+    { word: 'intimate', reason: reason(3, 4) },
+    { word: 'curious', reason: reason(5, 6) },
+    { word: 'modern', reason: reason(7, 8) },
+    { word: 'playful', reason: reason(9, 10) },
+  ];
+  if (lefts >= Math.ceil(total * 2 / 3)) return left;
+  if (lefts <= Math.floor(total / 3)) return right;
+  return mix;
+}
+
+const TEAM_SCHEMA = {
+  type: 'object',
+  properties: {
+    themes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          members: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { id: { type: 'string' }, word: { type: 'string' } },
+              required: ['id', 'word'],
+            },
+          },
+        },
+        required: ['label', 'members'],
+      },
+    },
+  },
+  required: ['themes'],
+};
+
+const TEST_THEME_GROUPS = [
+  { label: 'bold', words: ['bold', 'adventurous', 'dynamic'] },
+  { label: 'intimate', words: ['intimate', 'warm', 'quiet'] },
+];
+
+function testThemes(players) {
+  const themes = [];
+  for (const group of TEST_THEME_GROUPS) {
+    const members = [];
+    const who = [];
+    const allow = new Set(group.words);
+    for (const person of players) {
+      const match = (person.topWords || []).find((w) => allow.has(String(w.word || w.id || '').toLowerCase()));
+      if (!match) continue;
+      const word = String(match.word || match.id).toLowerCase();
+      who.push(person.id);
+      members.push({ id: person.id, word: word });
+    }
+    if (who.length >= 2) themes.push({ label: group.label, who: who, members: members });
+  }
+  return themes;
+}
+
+function parseJson(raw) {
+  if (raw && typeof raw === 'object') return raw;
+  if (typeof raw !== 'string') return null;
+  const text = raw.trim();
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(text.slice(start, end + 1)); } catch (err) { return null; }
+}
+
+function validateThemes(raw, players) {
+  const data = parseJson(raw);
+  if (!data || !Array.isArray(data.themes)) return { ok: false, problem: 'expected a themes array', themes: [] };
+  const byId = {};
+  for (const person of players) {
+    const words = new Set((person.topWords || []).map((w) => String(w.word || w.id || '').toLowerCase()).filter(Boolean));
+    byId[person.id] = words;
+  }
+  const allowedIds = new Set(Object.keys(byId));
+  const themes = [];
+  const seen = new Set();
+  for (const item of data.themes) {
+    if (!item || typeof item.label !== 'string') continue;
+    const label = item.label.trim().toLowerCase();
+    if (!/^[a-z]+(?: [a-z]+)?$/.test(label) || label.length > 24 || seen.has(label)) continue;
+    const members = [];
+    const who = [];
+    const used = new Set();
+    const list = Array.isArray(item.members) ? item.members : [];
+    for (const m of list) {
+      if (!m || !allowedIds.has(m.id) || used.has(m.id)) continue;
+      const word = String(m.word || '').trim().toLowerCase();
+      if (!byId[m.id].has(word)) continue;
+      used.add(m.id);
+      who.push(m.id);
+      members.push({ id: m.id, word: word });
+    }
+    if (who.length < 2) continue;
+    seen.add(label);
+    themes.push({ label: label, who: who, members: members });
+    if (themes.length >= 6) break;
+  }
+  if (!themes.length) return { ok: false, problem: 'no valid shared themes', themes: [] };
+  return { ok: true, themes: themes };
+}
+
+function buildTeamMessages(players, feedback) {
+  const lines = players.map((person) => {
+    const words = (person.topWords || []).map((w) => {
+      const word = (w.word || w.id || '').toLowerCase();
+      const reason = w.reason ? ' (' + String(w.reason).slice(0, 140) + ')' : '';
+      return word + reason;
+    });
+    return person.name + ' (' + person.id + '): ' + words.join('; ');
+  });
+  const system = [
+    'You are a brand strategist looking at three teammates\' five-word reads of Glacier, a marketing company.',
+    'Find shared THEMES: exact matches and near-synonyms (for example bold and adventurous, or warm and intimate).',
+    'Do not invent words that nobody used. Every member.word must be copied exactly from that person\'s list.',
+    'Return at most 6 themes, only themes shared by at least two people, each with a short lowercase label (one or two words).',
+    'Answer with JSON only: {"themes":[{"label":"...","members":[{"id":"player-id","word":"..."}]}]}',
+  ].join(' ');
+  let user = 'Their words:\n' + lines.join('\n');
+  if (feedback) user += '\n\nYour last answer was rejected: ' + feedback + ' Fix it and answer again.';
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+async function callTeamProvider(messages) {
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  if (PROVIDER === 'ollama') {
+    const base = (process.env.ALIGN_AI_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+    const res = await fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: signal,
+      body: JSON.stringify({
+        model: MODEL,
+        messages: messages,
+        stream: false,
+        format: TEAM_SCHEMA,
+        keep_alive: keepAlive(),
+        options: { temperature: 0.3, num_ctx: 4096, num_predict: 500, num_thread: Number(process.env.ALIGN_AI_THREADS || 6) },
+      }),
+    });
+    if (!res.ok) throw new Error('provider http ' + res.status);
+    const data = await res.json();
+    return data && data.message ? data.message.content : '';
+  }
+  if (PROVIDER === 'xai' || PROVIDER === 'openai') {
+    const key = PROVIDER === 'xai' ? process.env.XAI_API_KEY : process.env.OPENAI_API_KEY;
+    if (!key) throw new Error('provider key missing');
+    const base = (process.env.ALIGN_AI_URL || (PROVIDER === 'xai' ? 'https://api.x.ai/v1' : 'https://api.openai.com/v1')).replace(/\/+$/, '');
+    const res = await fetch(base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      signal: signal,
+      body: JSON.stringify({ model: MODEL, messages: messages, temperature: 0.3, response_format: { type: 'json_object' } }),
+    });
+    if (!res.ok) throw new Error('provider http ' + res.status);
+    const data = await res.json();
+    return data && data.choices && data.choices[0] ? data.choices[0].message.content : '';
+  }
+  throw new Error('unknown provider');
+}
+
+async function synthesizeTeam(players, dataFile) {
+  const started = Date.now();
+  if (takeFailHook(dataFile)) {
+    const err = new Error('timeout');
+    err.kind = 'timeout';
+    throw err;
+  }
+  if (PROVIDER === 'test') {
+    return { themes: testThemes(players), attempts: 1, ms: Date.now() - started, provider: 'test', model: 'fixture' };
+  }
+  let feedback = '';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let raw;
+    try {
+      raw = await callTeamProvider(buildTeamMessages(players, feedback));
+    } catch (err) {
+      const e = new Error(err && err.name === 'TimeoutError' ? 'timeout' : 'provider');
+      e.kind = err && err.name === 'TimeoutError' ? 'timeout' : 'provider';
+      console.log('ai: team provider error (' + ((err && err.message) || 'unknown').slice(0, 200) + ')');
+      throw e;
+    }
+    const verdict = validateThemes(raw, players);
+    if (verdict.ok) {
+      return { themes: verdict.themes, attempts: attempt, ms: Date.now() - started, provider: PROVIDER, model: MODEL };
+    }
+    feedback = verdict.problem;
+    console.log('ai: team attempt ' + attempt + ' rejected (' + String(feedback).slice(0, 200) + ')');
+  }
+  const err = new Error('invalid');
+  err.kind = 'invalid';
+  throw err;
+}
+
+module.exports = { describe, validate, describePicks, synthesizeTeam, validateThemes, testWordsForPicks, PROVIDER, MODEL };
+

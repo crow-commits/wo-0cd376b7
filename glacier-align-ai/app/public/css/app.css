@@ -324,7 +324,7 @@ body[data-weather="whiteout"] .sheet { margin-top: -28px; }
   text-transform: none;
 }
 .avatar.jordan { background: var(--glacier); }
-.avatar.crow { background: var(--ink); }
+.avatar.crow, .avatar.crow-test { background: var(--ink); }
 .avatar.coby { background: var(--coby); }
 .avatar.lg { width: 34px; height: 34px; font-size: 12px; }
 
@@ -667,8 +667,11 @@ body[data-ready="1"] .fill.go { width: var(--w); transition: width 700ms ease; }
 
 .people {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: 8px;
+}
+@media (min-width: 720px) {
+  .people { grid-template-columns: repeat(3, 1fr); }
 }
 .person {
   background: white;
@@ -687,12 +690,47 @@ body[data-ready="1"] .fill.go { width: var(--w); transition: width 700ms ease; }
 }
 .person ul { list-style: none; margin: 0; padding: 0; }
 .person li {
+  font-size: 12.5px;
+  padding: 4px 0 6px;
+}
+.person .word-line {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
-  padding: 3px 0;
 }
+.person .why {
+  margin: 3px 0 0 16px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.theme-pending { margin: 8px 0 0; }
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.theme-card {
+  background: var(--ink);
+  color: white;
+  border-radius: 16px;
+  padding: 14px 12px 12px;
+}
+.theme-card h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: white;
+  text-transform: lowercase;
+}
+.theme-card .theme-words {
+  margin: 8px 0 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgba(255,255,255,0.78);
+}
+.theme-card .faces .avatar { box-shadow: 0 0 0 2px var(--ink); }
+.desktop-themes { display: none; margin-bottom: 16px; }
 .group-label {
   display: flex;
   justify-content: space-between;
@@ -777,7 +815,7 @@ body[data-ready="1"] .fill.go { width: var(--w); transition: width 700ms ease; }
   font-weight: 700;
 }
 .rank.jordan { background: var(--glacier); }
-.rank.crow { background: var(--ink); }
+.rank.crow, .rank.crow-test { background: var(--ink); }
 .rank.coby { background: var(--coby); }
 .rank.empty {
   width: 8px;
@@ -869,6 +907,7 @@ body[data-ready="1"] .fill.go { width: var(--w); transition: width 700ms ease; }
   }
   .mobile-words { display: none; }
   .desktop-matrix { display: block; }
+  .desktop-themes { display: grid; grid-template-columns: repeat(3, 1fr); }
   .plaque { width: min(760px, calc(100% - 48px)); }
   .def { font-size: 18px; }
 }
