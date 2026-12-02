@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>Glacier Align Test</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23271D21' width='16' height='16'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/css/app.css?v=ai-1">
+  <link rel="stylesheet" href="/css/app.css?v=ai-2">
 </head>
 <body data-screen="loading" data-weather="whiteout">
   <div class="sun" aria-hidden="true"></div>
@@ -118,18 +118,25 @@
         </div>
       </section>
 
+      <section id="screen-ai" hidden>
+        <div class="ai-hold">
+          <div class="ai-hold-flakes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="ai-hold-card">
+            <img class="ai-hold-wordmark" src="/assets/wordmark.png" alt="Glacier">
+            <span class="ai-hold-rule" aria-hidden="true"></span>
+          </div>
+          <p class="ai-hold-line" id="ai-hold-line" role="status">Reading your picks…</p>
+          <div class="ai-hold-error" id="ai-hold-error" hidden role="alert">
+            <p id="ai-hold-error-text">The AI could not answer.</p>
+            <button type="button" class="btn btn-ink" id="ai-retry">Try again</button>
+          </div>
+        </div>
+      </section>
+
       <section id="screen-result" class="sheet" hidden>
         <p class="meta" id="result-meta"></p>
         <h1 class="display">Your Glacier, in <em>five words</em></h1>
-        <div class="ai-loading" id="ai-loading" hidden role="status">
-          <span class="ai-spinner" aria-hidden="true"></span>
-          <p>Reading your 30 picks… <span id="ai-loading-time"></span></p>
-        </div>
-        <div class="ai-error" id="ai-error" hidden role="alert">
-          <p id="ai-error-text">The AI could not answer.</p>
-          <button type="button" class="btn btn-ink" id="ai-retry">Try again</button>
-        </div>
-        <ol class="ai-words" id="ai-words" hidden></ol>
+        <ol class="ai-words" id="ai-words"></ol>
         <p class="note">An AI read what you chose and what you passed on across all 30 cards, then picked five words for Glacier. Test version.</p>
         <button type="button" class="btn btn-ink" id="continue-round" hidden>Start Round 2 <span aria-hidden="true">→</span></button>
         <button type="button" class="btn btn-blue" id="team-btn">See team alignment <span aria-hidden="true">→</span></button>
@@ -160,7 +167,7 @@
     <button type="button" class="btn btn-quiet" id="replay-no">Cancel</button>
   </div>
   <p class="toast" id="toast" hidden role="status"></p>
-  <script src="/js/snow.js?v=ai-1"></script>
-  <script src="/js/play.js?v=ai-1"></script>
+  <script src="/js/snow.js?v=ai-2"></script>
+  <script src="/js/play.js?v=ai-2"></script>
 </body>
 </html>

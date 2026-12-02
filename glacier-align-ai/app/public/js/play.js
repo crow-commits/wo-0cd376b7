@@ -80,11 +80,14 @@
   }
 
   function setScreen(name) {
-    ['loading', 'bad', 'offline', 'start', 'round2', 'play', 'result', 'team'].forEach(function (id) {
+    ['loading', 'bad', 'offline', 'start', 'round2', 'play', 'result', 'team', 'ai'].forEach(function (id) {
       var node = $('screen-' + id);
       if (node) node.hidden = id !== name;
     });
-    if (name !== 'result') clearTimeout(aiTimer);
+    if (name !== 'ai') {
+      clearTimeout(aiTimer);
+      stopHoldLines();
+    }
     document.body.dataset.screen = name;
     document.body.dataset.ready = '1';
     syncReplay();
@@ -93,6 +96,7 @@
   function clarityFor(answered, weather) {
     if (weather === 'clear') return 1;
     if (weather === 'whiteout') return 0;
+    if (weather === 'holding') return 0.12;
     var total = (model && model.total) || 30;
     var t = answered / total;
     return Math.pow(t, 1.15) * 0.82;
@@ -112,6 +116,7 @@
     } else {
       plaque.hidden = true;
       fog.hidden = true;
+      plaque.classList.remove('rise');
     }
   }
 
@@ -256,63 +261,62 @@
     });
   }
 
-  // AI results (test version). The server runs the model as a background job;
-  // the client polls /api/me (each call has the normal 8 s deadline) until the
-  // result is saved, so nothing here waits on one long request.
+  // AI hold screen (test version). The model runs as a background job; the
+  // client polls /api/me (each call has the normal 8 s deadline). The results
+  // page stays hidden, and empty, until all five words are ready.
   var aiTimer = 0;
   var aiShownLine = '';
-  var aiWaitStart = 0;
+  var holdLineTimer = 0;
+  var holdLineIndex = 0;
+  var HOLD_LINES = [
+    'Reading your picks…',
+    'Noticing the pattern…',
+    'Finding five words…',
+    'Describing Glacier…',
+    'Almost there…'
+  ];
 
   function stopAiPoll() { clearTimeout(aiTimer); }
+  function stopHoldLines() { clearInterval(holdLineTimer); holdLineTimer = 0; }
 
-  function aiPoll() {
-    stopAiPoll();
-    aiTimer = setTimeout(function () {
-      if (document.body.dataset.screen !== 'result') return;
-      api('/api/me').then(function (next) {
-        if (document.body.dataset.screen !== 'result') return;
-        model = next;
-        if (model.phase !== 'result' && model.phase !== 'roundResult') { render(); return; }
-        renderAi();
-      }).catch(function () {
-        if (document.body.dataset.screen === 'result') aiPoll();
-      });
-    }, 1500);
+  function startHoldLines() {
+    stopHoldLines();
+    holdLineIndex = 0;
+    var line = $('ai-hold-line');
+    line.textContent = HOLD_LINES[0];
+    line.classList.remove('is-swap');
+    if (document.body.dataset.ai === 'error') return;
+    holdLineTimer = setInterval(function () {
+      if (document.body.dataset.screen !== 'ai' || document.body.dataset.ai === 'error') {
+        stopHoldLines();
+        return;
+      }
+      holdLineIndex = (holdLineIndex + 1) % HOLD_LINES.length;
+      line.classList.remove('is-swap');
+      if (!reduced) void line.offsetWidth;
+      line.textContent = HOLD_LINES[holdLineIndex];
+      if (!reduced) line.classList.add('is-swap');
+    }, 2800);
   }
 
-  function capWordClient(word) { return word.charAt(0).toUpperCase() + word.slice(1); }
+  function aiReady(info) {
+    return !!(info && info.status === 'done' && info.definitionLine && Array.isArray(info.words)
+      && info.words.length === 5 && info.words.every(function (item) {
+        return item && item.word && item.reason;
+      }));
+  }
 
-  function renderAi() {
-    var info = (model && model.ai) || { status: 'pending' };
+  function clearResultsDom() {
     var list = $('ai-words');
-    $('ai-loading').hidden = info.status !== 'pending';
-    $('ai-error').hidden = info.status !== 'error';
-    list.hidden = info.status !== 'done';
-    document.body.dataset.ai = info.status;
-    if (info.status !== 'done' && aiShownLine !== '…') {
-      showDefinition('…', false);
-      aiShownLine = '…';
-    }
-    if (info.status === 'pending') {
-      if (!aiWaitStart) aiWaitStart = Date.now();
-      var secs = Math.round((Date.now() - aiWaitStart) / 1000);
-      $('ai-loading-time').textContent = secs >= 3 ? secs + 's' : '';
-      aiPoll();
-      return;
-    }
-    stopAiPoll();
-    aiWaitStart = 0;
-    if (info.status === 'error') {
-      $('ai-error-text').textContent = info.reason === 'timeout'
-        ? 'The AI took too long to answer.'
-        : 'The AI could not come up with five words this time.';
-      $('ai-retry').disabled = false;
-      return;
-    }
-    if (aiShownLine !== info.definitionLine) {
-      showDefinition(info.definitionLine, true);
-      aiShownLine = info.definitionLine;
-    }
+    clearNode(list);
+    defBody.textContent = '';
+    defBody.dataset.reveal = '';
+    aiShownLine = '';
+    $('screen-result').classList.remove('ai-ready');
+  }
+
+  function fillResultsDom(info) {
+    var list = $('ai-words');
     clearNode(list);
     info.words.forEach(function (item, i) {
       var row = document.createElement('li');
@@ -333,6 +337,66 @@
       row.appendChild(body);
       list.appendChild(row);
     });
+    defBody.textContent = info.definitionLine;
+    defBody.dataset.reveal = 'done';
+    aiShownLine = info.definitionLine;
+    var name = model.you.name;
+    var total = model.game.cards;
+    $('result-meta').textContent = 'Round 1 done · ' + total + ' of ' + total + ' · ' + name + ' · AI test';
+  }
+
+  function capWordClient(word) { return word.charAt(0).toUpperCase() + word.slice(1); }
+
+  function aiPoll() {
+    stopAiPoll();
+    aiTimer = setTimeout(function () {
+      if (document.body.dataset.screen !== 'ai') return;
+      api('/api/me').then(function (next) {
+        if (document.body.dataset.screen !== 'ai') return;
+        model = next;
+        if (model.phase !== 'result' && model.phase !== 'roundResult') { render(); return; }
+        if (aiReady(model.ai)) revealResults(model.ai);
+        else showHold();
+      }).catch(function () {
+        if (document.body.dataset.screen === 'ai') aiPoll();
+      });
+    }, 1500);
+  }
+
+  function showHold() {
+    var info = (model && model.ai) || { status: 'pending' };
+    var status = info.status === 'error' ? 'error' : 'pending';
+    document.body.dataset.ai = status;
+    clearResultsDom();
+    $('ai-hold-error').hidden = status !== 'error';
+    if (status === 'error') {
+      stopHoldLines();
+      $('ai-hold-error-text').textContent = info.reason === 'timeout'
+        ? 'The AI took too long to answer.'
+        : 'The AI could not come up with five words this time.';
+      $('ai-retry').disabled = false;
+    } else {
+      if (!holdLineTimer) startHoldLines();
+      aiPoll();
+    }
+    setWeather('holding', model && model.answered);
+    setScreen('ai');
+  }
+
+  // Fill the hidden results page first, then swap to it in one go.
+  function revealResults(info) {
+    stopAiPoll();
+    stopHoldLines();
+    fillResultsDom(info);
+    document.body.dataset.ai = 'done';
+    var sheet = $('screen-result');
+    sheet.classList.remove('ai-ready');
+    setWeather('clear', model.answered);
+    setScreen('result');
+    if (!reduced) {
+      void sheet.offsetWidth;
+      sheet.classList.add('ai-ready');
+    }
   }
 
   function waitingCopy() {
@@ -646,20 +710,12 @@
   }
 
   function showResult() {
-    setWeather('clear', model.answered);
-    aiShownLine = '';
-    var meta = $('result-meta');
-    var name = model.you.name;
-    var total = model.game.cards;
-    meta.textContent = 'Round 1 done · ' + total + ' of ' + total + ' · ' + name + ' · AI test';
     $('continue-round').hidden = true;
-    // Single-player test version: no team view.
     $('team-btn').hidden = true;
     $('waiting').hidden = true;
     stopPoll();
-    renderAi();
-    setScreen('result');
-    syncReplay();
+    if (aiReady(model && model.ai)) revealResults(model.ai);
+    else showHold();
   }
 
   function syncReplay() {
@@ -880,8 +936,8 @@
     $('ai-retry').disabled = true;
     api('/api/ai-retry', { method: 'POST', body: {} }).then(function (next) {
       model = next;
-      aiWaitStart = Date.now();
-      renderAi();
+      if (aiReady(model.ai)) revealResults(model.ai);
+      else showHold();
     }).catch(function () {
       $('ai-retry').disabled = false;
       showToast('Could not reach the game. Try again.');

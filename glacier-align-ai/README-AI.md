@@ -15,9 +15,13 @@ describing Glacier as a marketing company, each with a one-line reason.
   trimmed to <=140 chars and rejected if they cite a pick backwards. The model ranks 6
   candidates and the first 5 valid ones are kept; one retry with the problems fed back.
 * Job runs server-side (one at a time); the client polls `/api/me` (each request has
-  the 8 s timeout), shows a loading state, and on failure a "Try again" button
-  (`POST /api/ai-retry`). The result is saved in `state.ai[player]` so reloads keep it;
-  Play again (`/api/reset-me`) moves it into the `pickHistory` entry.
+  the 8 s timeout). While the job runs, a full-screen branded hold screen (wordmark,
+  snow, rotating status lines; respects prefers-reduced-motion) is shown and the
+  results page stays hidden and empty. When all five words are ready the results
+  appear fully filled in. On failure, "Try again" (`POST /api/ai-retry`) stays on the
+  hold screen. The result is saved in `state.ai[player]` so reloads keep it (or keep
+  showing the loader if the job is still pending); Play again (`/api/reset-me`) moves
+  it into the `pickHistory` entry.
 * `ALIGN_AI_TEST_HOOKS=1` + a file `data/ai-fail-next` forces the next job to fail (retry test).
 
 Run: `./run.sh start|stop|status|restart-server`. Test: `python3 test/ai_drive.py <base-url> <shot-prefix>`.
