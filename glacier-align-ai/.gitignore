@@ -1,0 +1,5 @@
+data/
+logs/
+shots/
+tmp/
+bin/cloudflared-aitest

@@ -1,0 +1,6 @@
+Fraunces, Inter, and Space Mono are self-hosted under the SIL Open Font License, Version 1.1.
+https://openfontlicense.org
+
+Fraunces © The Fraunces Project Authors
+Inter © Rasmus Andersson
+Space Mono © Colophon Foundry
