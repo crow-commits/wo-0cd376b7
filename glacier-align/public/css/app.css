@@ -73,6 +73,7 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overscroll-behavior-x: none;
 }
 body {
   min-height: 100dvh;
@@ -418,6 +419,7 @@ body[data-ready="1"][data-weather="clear"] .plaque.rise {
   display: flex;
   flex-direction: column;
   position: relative;
+  touch-action: none;
 }
 .half-left {
   background-color: #f4f1eb;
@@ -438,6 +440,17 @@ body[data-ready="1"][data-weather="clear"] .plaque.rise {
 }
 .opt.long { font-size: 21px; }
 .opt.xlong { font-size: 17px; }
+.opt-note {
+  margin: 8px 0 0;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(39, 29, 33, 0.66);
+}
+.half:has(.opt-note:not([hidden])) .opt.long { font-size: 19px; }
+.half:has(.opt-note:not([hidden])) .opt.xlong { font-size: 16px; }
 .half-hint {
   margin-top: auto;
   font-size: 10px;

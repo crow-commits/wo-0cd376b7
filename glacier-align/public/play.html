@@ -51,16 +51,16 @@
       <section id="screen-start" class="sheet" hidden>
         <p class="kicker">Glacier Align Test</p>
         <h1 class="display">What feels more <em>Glacier</em>?</h1>
-        <p class="lede">Two rounds of 30 cards. Each card puts two things side by side: swipe toward the one that feels more like Glacier. Trust your gut.</p>
+        <p class="lede" id="lede">One round of 30 cards. Each card puts two things side by side: swipe toward the one that feels more like Glacier. Trust your gut.</p>
         <ul class="stats">
-          <li><strong>2</strong><span>Rounds</span></li>
-          <li><strong>60</strong><span>Cards</span></li>
+          <li><strong id="stat-rounds">1</strong><span id="stat-round-word">Round</span></li>
+          <li><strong id="stat-cards">30</strong><span>Cards</span></li>
           <li><strong>0</strong><span>Skips</span></li>
         </ul>
         <p class="section-label">Who's finished</p>
         <div id="roster" class="roster"></div>
         <button type="button" class="btn btn-ink" id="start-round1">Start Round 1 <span aria-hidden="true">→</span></button>
-        <p class="fine">Played privately. Your picks stay hidden until all three of you have finished both rounds. No skips, no score, no going back.</p>
+        <p class="fine" id="start-fine">Played privately. Your picks stay hidden until all three of you have finished. No skips, no score, no going back.</p>
       </section>
 
       <section id="screen-round2" class="sheet sheet-solo" hidden>
@@ -92,11 +92,13 @@
               <div class="half half-left" data-side="left">
                 <span class="card-no" id="card-no-left"></span>
                 <p class="opt" id="opt-left"></p>
+                <p class="opt-note" id="note-left" hidden></p>
                 <span class="half-hint">← Swipe left</span>
               </div>
               <div class="half half-right" data-side="right">
                 <span class="card-no" id="card-no-right"></span>
                 <p class="opt" id="opt-right"></p>
+                <p class="opt-note" id="note-right" hidden></p>
                 <span class="half-hint">Swipe right →</span>
               </div>
               <div class="vs" aria-hidden="true">vs</div>
@@ -121,12 +123,13 @@
         <h1 class="display">Your Glacier, in <em>five words</em></h1>
         <ol class="bars" id="bars"></ol>
         <p class="note">Every swipe adds a point to the two words behind the option you picked. Your top five are the highest totals. Points appear only now, never during play.</p>
+        <button type="button" class="btn btn-ink" id="continue-round" hidden>Start Round 2 <span aria-hidden="true">→</span></button>
         <button type="button" class="btn btn-blue" id="team-btn">See team alignment <span aria-hidden="true">→</span></button>
         <p class="fine" id="waiting" hidden></p>
       </section>
 
       <section id="screen-team" class="sheet team-sheet" hidden>
-        <p class="meta" id="team-meta">All three finished · 60 cards each · both rounds</p>
+        <p class="meta" id="team-meta">All three finished</p>
         <div class="team-title-row">
           <h1 class="display">Team <em>alignment</em></h1>
           <div class="tabs" id="team-tabs" role="tablist">

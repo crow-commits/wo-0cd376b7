@@ -71,7 +71,8 @@
   function clarityFor(answered, weather) {
     if (weather === 'clear') return 1;
     if (weather === 'whiteout') return 0;
-    var t = answered / 60;
+    var total = (model && model.total) || 30;
+    var t = answered / total;
     return Math.pow(t, 1.15) * 0.82;
   }
 
@@ -187,6 +188,17 @@
     }
   }
 
+  function setNote(id, text) {
+    var node = $(id);
+    if (!text) {
+      node.hidden = true;
+      node.textContent = '';
+      return;
+    }
+    node.hidden = false;
+    node.textContent = text;
+  }
+
   function fillCard(info) {
     $('round-label').textContent = 'Round ' + info.round;
     $('count-label').textContent = info.index + '/' + info.of;
@@ -197,7 +209,10 @@
     $('opt-left').className = optionClass(info.left);
     $('opt-right').textContent = info.right;
     $('opt-right').className = optionClass(info.right);
-    card.setAttribute('aria-label', 'Left, ' + info.left + '. Right, ' + info.right + '.');
+    setNote('note-left', info.leftNote);
+    setNote('note-right', info.rightNote);
+    var label = 'Left, ' + info.left + '. Right, ' + info.right + '.';
+    card.setAttribute('aria-label', label);
     document.body.dataset.card = String(info.number);
     renderDashes(info.index);
     card.style.transition = 'none';
@@ -538,7 +553,10 @@
     stopPoll();
     setWeather('clear', 60);
     showDefinition(model.team.definitionLine, true);
-    $('team-meta').textContent = 'All three finished · 60 cards each · both rounds';
+    var game = model.game;
+    $('team-meta').textContent = game.rounds === 1
+      ? 'All three finished · ' + game.cards + ' cards each'
+      : 'All three finished · ' + game.cards + ' cards each · both rounds';
     renderWords($('pane-words'));
     renderCards($('pane-cards'));
     setScreen('team');
@@ -546,15 +564,43 @@
     sizeFog();
   }
 
+  function applyCopy() {
+    if (!model || !model.game) return;
+    var game = model.game;
+    var lede = $('lede');
+    if (game.rounds === 1) {
+      lede.textContent = 'One round of ' + game.cards + ' cards. Each card puts two things side by side: swipe toward the one that feels more like Glacier. Trust your gut.';
+    } else {
+      lede.textContent = 'Two rounds of 30 cards. Each card puts two things side by side: swipe toward the one that feels more like Glacier. Trust your gut.';
+    }
+    $('stat-rounds').textContent = String(game.rounds);
+    $('stat-cards').textContent = String(game.cards);
+    $('stat-round-word').textContent = game.rounds === 1 ? 'Round' : 'Rounds';
+  }
+
   function showResult() {
-    setWeather('clear', 60);
+    var roundBreak = model.phase === 'roundResult';
+    setWeather('clear', model.answered);
     showDefinition(model.definitionLine, true);
     var meta = $('result-meta');
-    meta.textContent = 'Both rounds done · 60 of 60 · ' + model.you.name + ' · Private';
+    var name = model.you.name;
+    if (roundBreak) {
+      meta.textContent = 'Round 1 done · 30 of 30 · ' + name + ' · Private';
+      $('continue-round').hidden = false;
+      $('team-btn').hidden = true;
+      $('waiting').hidden = true;
+      stopPoll();
+    } else {
+      var total = model.game.cards;
+      var lead = model.game.rounds === 1 ? 'Round 1 done · ' : 'Both rounds done · ';
+      meta.textContent = lead + total + ' of ' + total + ' · ' + name + ' · Private';
+      $('continue-round').hidden = true;
+      $('team-btn').hidden = false;
+      updateTeamButton();
+      poll();
+    }
     renderBars();
-    updateTeamButton();
     setScreen('result');
-    poll();
   }
 
   function showPlay() {
@@ -566,6 +612,11 @@
 
   function render() {
     if (!model) return;
+    applyCopy();
+    if (model.phase === 'roundResult') {
+      showResult();
+      return;
+    }
     if (model.phase === 'result') {
       if (location.hash === '#team' && model.allFinished) showTeam();
       else showResult();
@@ -638,22 +689,57 @@
     });
   }
 
+  function pointSide(clientX, rect) {
+    if (typeof clientX !== 'number' || !isFinite(clientX)) return null;
+    if (clientX < rect.left - 2 || clientX > rect.right + 2) return null;
+    return clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+  }
+
+  function sideFromTarget(target) {
+    var half = target && target.closest ? target.closest('.half') : null;
+    return half ? half.getAttribute('data-side') : null;
+  }
+
+  // A press that drifts a little used to be thrown away (more than 8px, short
+  // of a full swipe). On a phone that is a normal tap, and a leftward one is
+  // also what the browser may cancel. Commit the side instead.
+  function finishDrag(event, cancelled) {
+    if (!drag || event.pointerId !== drag.id || drag.done) return;
+    drag.done = true;
+    var dx = drag.dx || 0;
+    var rect = drag.rect;
+    var startSide = drag.startSide;
+    drag = null;
+    var threshold = Math.max(64, rect.width * 0.18);
+    var side = null;
+    if (Math.abs(dx) >= threshold || (cancelled && Math.abs(dx) >= 20)) {
+      side = dx < 0 ? 'left' : 'right';
+    } else {
+      side = pointSide(event.clientX, rect) || startSide;
+    }
+    if (!side) resetDragVisual();
+    else choose(side);
+  }
+
   card.addEventListener('pointerdown', function (event) {
     if (busy || document.body.dataset.screen !== 'play') return;
     if (event.button !== undefined && event.button !== 0) return;
+    var rect = card.getBoundingClientRect();
     drag = {
       id: event.pointerId,
       x: event.clientX,
-      rect: card.getBoundingClientRect(),
-      moved: false,
+      y: event.clientY,
+      rect: rect,
+      dx: 0,
+      done: false,
+      startSide: sideFromTarget(event.target) || pointSide(event.clientX, rect),
     };
     try { card.setPointerCapture(event.pointerId); } catch (err) {}
   });
 
   card.addEventListener('pointermove', function (event) {
-    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag || event.pointerId !== drag.id || drag.done) return;
     var dx = event.clientX - drag.x;
-    if (Math.abs(dx) > 8) drag.moved = true;
     var rot = Math.max(-8, Math.min(8, dx / 20));
     card.style.transition = 'none';
     card.style.transform = 'translateX(' + dx + 'px) rotate(' + rot + 'deg)';
@@ -667,29 +753,8 @@
     drag.dx = dx;
   });
 
-  function finishPointer(event) {
-    if (!drag || event.pointerId !== drag.id) return;
-    var dx = drag.dx || 0;
-    var moved = drag.moved;
-    var rect = drag.rect;
-    drag = null;
-    var threshold = Math.max(72, rect.width * 0.2);
-    if (Math.abs(dx) >= threshold) {
-      choose(dx < 0 ? 'left' : 'right');
-      return;
-    }
-    if (!moved) {
-      var mid = rect.left + rect.width / 2;
-      choose(event.clientX < mid ? 'left' : 'right');
-      return;
-    }
-    resetDragVisual();
-  }
-  card.addEventListener('pointerup', finishPointer);
-  card.addEventListener('pointercancel', function (event) {
-    if (!drag || event.pointerId !== drag.id) return;
-    resetDragVisual();
-  });
+  card.addEventListener('pointerup', function (event) { finishDrag(event, false); });
+  card.addEventListener('pointercancel', function (event) { finishDrag(event, true); });
 
   $('choose-left').addEventListener('click', function () { choose('left'); });
   $('choose-right').addEventListener('click', function () { choose('right'); });
@@ -715,6 +780,18 @@
   });
   $('team-btn').addEventListener('click', function () {
     if (model && model.allFinished) showTeam();
+  });
+  $('continue-round').addEventListener('click', function () {
+    if (busy) return;
+    busy = true;
+    api('/api/continue', { method: 'POST', body: {} }).then(function (next) {
+      model = next;
+      render();
+    }).catch(function () {
+      showToast('Could not open the next round. Try again.');
+    }).then(function () {
+      busy = false;
+    });
   });
   $('tab-words').addEventListener('click', function () {
     $('tab-words').classList.add('on');

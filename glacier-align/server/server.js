@@ -7,7 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { PLAYERS, loadDeck, publicState, validatePick } = require('./game');
+const { PLAYERS, loadDeck, publicState, validatePick, canContinue } = require('./game');
 const {
   defaultState,
   withLock,
@@ -173,6 +173,7 @@ async function handleApi(req, res, url) {
       const state = currentState();
       ensureTokens(state);
       state.picks = emptyPicks();
+      state.openedRound = {};
       writeAtomic(DATA, state);
     });
     send(res, 200, { ok: true });
@@ -189,6 +190,31 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/me' && req.method === 'GET') {
     send(res, 200, publicState(cards, state, playerId));
+    return;
+  }
+
+  if (url.pathname === '/api/continue' && req.method === 'POST') {
+    try {
+      await readBody(req, 2048);
+    } catch (err) {
+      send(res, 400, { error: 'invalid' });
+      return;
+    }
+    let status = 200;
+    let payload = null;
+    await withLock(() => {
+      const fresh = currentState();
+      if (!canContinue(fresh, playerId)) {
+        status = 400;
+        payload = { error: 'invalid' };
+        return;
+      }
+      if (!fresh.openedRound || typeof fresh.openedRound !== 'object') fresh.openedRound = {};
+      fresh.openedRound[playerId] = 2;
+      writeAtomic(DATA, fresh);
+      payload = publicState(cards, fresh, playerId);
+    });
+    send(res, status, payload);
     return;
   }
 

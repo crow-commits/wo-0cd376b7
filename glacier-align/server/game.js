@@ -2,7 +2,10 @@
 
 // Deck scoring and the public view of a game.
 // Traits never leave this module. Other players' picks and words are added
-// to a response only after all three have finished both rounds.
+// to a response only after every player has finished the rounds that are on.
+// Picks for cards outside the active set are ignored here and never deleted.
+
+const { round2 } = require('./config');
 
 const PLAYERS = [
   { id: 'jordan', name: 'Jordan', initials: 'J' },
@@ -10,9 +13,12 @@ const PLAYERS = [
   { id: 'coby', name: 'Coby', initials: 'Co' },
 ];
 
-const MAX_POINTS = 12;
 const DECK_LENGTH = 60;
 const ROUND_LENGTH = 30;
+
+function activeTotal() {
+  return round2 ? DECK_LENGTH : ROUND_LENGTH;
+}
 
 function loadDeck(doc) {
   const cards = [];
@@ -38,6 +44,15 @@ function loadDeck(doc) {
   return cards;
 }
 
+function activeCards(cards) {
+  const total = activeTotal();
+  return cards.filter((card) => card.number <= total);
+}
+
+function cardsThrough(cards, lastNumber) {
+  return cards.filter((card) => card.number <= lastNumber);
+}
+
 function capWord(word) {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
@@ -47,9 +62,9 @@ function sentenceFromIds(ids) {
   return parts.join(', ') + '.';
 }
 
-function scorePlayer(cards, picks) {
+function scorePlayer(cardList, picks) {
   const totals = {};
-  for (const card of cards) {
+  for (const card of cardList) {
     const side = picks[String(card.number)];
     if (side !== 'left' && side !== 'right') continue;
     for (const trait of card[side].traits) {
@@ -59,7 +74,21 @@ function scorePlayer(cards, picks) {
   return totals;
 }
 
-function topWords(totals, n) {
+// Same idea as the old flat 12: how many times the trait is attached to an
+// option in this card set. Round 1 is not a flat 12.
+function traitMaxes(cardList) {
+  const maxes = {};
+  for (const card of cardList) {
+    for (const side of ['left', 'right']) {
+      for (const trait of card[side].traits) {
+        maxes[trait] = (maxes[trait] || 0) + 1;
+      }
+    }
+  }
+  return maxes;
+}
+
+function topWords(totals, maxes, n) {
   const entries = Object.entries(totals);
   entries.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return entries.slice(0, n == null ? 5 : n).map(([id, points], i) => ({
@@ -67,13 +96,14 @@ function topWords(totals, n) {
     id: id,
     word: capWord(id),
     points: points,
-    max: MAX_POINTS,
+    max: maxes[id] || 0,
   }));
 }
 
-function answeredCount(picks) {
+function answeredCount(picks, limit) {
+  const stop = limit == null ? activeTotal() : limit;
   let n = 0;
-  for (let i = 1; i <= DECK_LENGTH; i++) {
+  for (let i = 1; i <= stop; i++) {
     const side = picks[String(i)];
     if (side !== 'left' && side !== 'right') break;
     n++;
@@ -81,11 +111,24 @@ function answeredCount(picks) {
   return n;
 }
 
-function phaseFor(answered) {
+// 2 once they have chosen to enter round 2, or already stored a round-2 pick.
+function openedRound(state, playerId) {
+  const picks = (state.picks && state.picks[playerId]) || {};
+  for (let n = ROUND_LENGTH + 1; n <= DECK_LENGTH; n++) {
+    const side = picks[String(n)];
+    if (side === 'left' || side === 'right') return 2;
+  }
+  const stored = state.openedRound && Number(state.openedRound[playerId]);
+  return stored >= 2 ? 2 : 1;
+}
+
+function phaseFor(answered, opened) {
+  const total = activeTotal();
   if (answered <= 0) return 'start';
+  if (!round2) return answered < total ? 'play' : 'result';
   if (answered < ROUND_LENGTH) return 'play';
-  if (answered === ROUND_LENGTH) return 'round2';
-  if (answered < DECK_LENGTH) return 'play';
+  if (answered === ROUND_LENGTH && opened < 2) return 'roundResult';
+  if (answered < total) return 'play';
   return 'result';
 }
 
@@ -99,6 +142,17 @@ function cardView(card) {
     of: ROUND_LENGTH,
     left: card.left.name,
     right: card.right.name,
+    leftNote: card.left.note ? String(card.left.note) : '',
+    rightNote: card.right.note ? String(card.right.note) : '',
+  };
+}
+
+function gameInfo() {
+  return {
+    round2: round2,
+    rounds: round2 ? 2 : 1,
+    cards: activeTotal(),
+    perRound: ROUND_LENGTH,
   };
 }
 
@@ -106,16 +160,17 @@ function byCombined(a, b) {
   return b.combined - a.combined || a.id.localeCompare(b.id);
 }
 
-function buildTeam(cards, picksById) {
+function buildTeam(cardList, picksById) {
+  const maxes = traitMaxes(cardList);
   const totals = {};
   const tops = {};
   for (const player of PLAYERS) {
-    totals[player.id] = scorePlayer(cards, picksById[player.id] || {});
-    tops[player.id] = topWords(totals[player.id]);
+    totals[player.id] = scorePlayer(cardList, picksById[player.id] || {});
+    tops[player.id] = topWords(totals[player.id], maxes);
   }
 
   const combined = {};
-  for (const card of cards) {
+  for (const card of cardList) {
     for (const side of ['left', 'right']) {
       for (const trait of card[side].traits) {
         if (combined[trait] == null) combined[trait] = 0;
@@ -150,8 +205,6 @@ function buildTeam(cards, picksById) {
   const sharedTwo = words.filter((word) => word.share === 2).sort(byCombined);
   const onlyOne = words.filter((word) => word.share === 1).sort(byCombined);
 
-  // All-three words first, then two-person words, each group by combined points.
-  // Cap at 5. If fewer than 5 are shared, fill with the highest combined words left.
   let definitionIds = sharedAll.map((word) => word.id).concat(sharedTwo.map((word) => word.id));
   if (definitionIds.length > 5) {
     definitionIds = definitionIds.slice(0, 5);
@@ -166,7 +219,7 @@ function buildTeam(cards, picksById) {
 
   const agreements = [];
   const splits = [];
-  for (const card of cards) {
+  for (const card of cardList) {
     const left = [];
     const right = [];
     for (const player of PLAYERS) {
@@ -174,13 +227,14 @@ function buildTeam(cards, picksById) {
       if (side === 'left') left.push(player.id);
       else if (side === 'right') right.push(player.id);
     }
+    const round = card.number <= ROUND_LENGTH ? 1 : 2;
     const view = {
       number: card.number,
-      round: card.number <= ROUND_LENGTH ? 1 : 2,
-      index: card.number <= ROUND_LENGTH ? card.number : card.number - ROUND_LENGTH,
+      round: round,
+      index: round === 1 ? card.number : card.number - ROUND_LENGTH,
       of: ROUND_LENGTH,
-      left: { name: card.left.name, players: left },
-      right: { name: card.right.name, players: right },
+      left: { name: card.left.name, players: left, note: card.left.note || '' },
+      right: { name: card.right.name, players: right, note: card.right.note || '' },
     };
     if (left.length === 3 || right.length === 3) agreements.push(view);
     else splits.push(view);
@@ -203,83 +257,120 @@ function buildTeam(cards, picksById) {
   };
 }
 
-function rosterView(state, selfId) {
+function scoredCards(cards, phase) {
+  if (phase === 'roundResult') return cardsThrough(cards, ROUND_LENGTH);
+  return activeCards(cards);
+}
+
+function rosterView(state) {
+  const total = activeTotal();
   return PLAYERS.map((player) => {
-    const answered = answeredCount(state.picks[player.id] || {});
+    const answered = answeredCount(state.picks[player.id] || {}, total);
     return {
       id: player.id,
       name: player.name,
       initials: player.initials,
-      finished: answered >= DECK_LENGTH,
+      finished: answered >= total,
       started: answered > 0,
-      you: player.id === selfId,
+      you: false,
     };
   });
 }
 
 function allFinished(state) {
-  return PLAYERS.every((player) => answeredCount(state.picks[player.id] || {}) >= DECK_LENGTH);
+  const total = activeTotal();
+  return PLAYERS.every((player) => answeredCount(state.picks[player.id] || {}, total) >= total);
+}
+
+function ownScore(cards, picks, phase) {
+  const list = scoredCards(cards, phase);
+  const top = topWords(scorePlayer(list, picks), traitMaxes(list));
+  const ids = top.map((word) => word.id);
+  return {
+    topWords: top,
+    definitionWords: ids.map((id, i) => (i === 0 ? capWord(id) : id)),
+    definitionLine: sentenceFromIds(ids),
+  };
 }
 
 // What one authenticated player is allowed to see.
 function publicState(cards, state, playerId) {
   const picks = state.picks[playerId] || {};
-  const answered = answeredCount(picks);
-  const finished = answered >= DECK_LENGTH;
+  const total = activeTotal();
+  const answered = answeredCount(picks, total);
+  const opened = openedRound(state, playerId);
+  const phase = phaseFor(answered, opened);
+  const finished = phase === 'result';
   const everyone = allFinished(state);
   const you = PLAYERS.find((player) => player.id === playerId);
+  const roster = rosterView(state).map((person) => {
+    person.you = person.id === playerId;
+    return person;
+  });
   const body = {
     you: { id: you.id, name: you.name, initials: you.initials },
-    phase: phaseFor(answered),
+    game: gameInfo(),
+    phase: phase,
     answered: answered,
-    total: DECK_LENGTH,
+    total: total,
     finished: finished,
     allFinished: everyone,
-    roster: rosterView(state, playerId),
-    card: answered < DECK_LENGTH ? cardView(cards[answered]) : null,
+    roster: roster,
+    card: answered < total ? cardView(cards[answered]) : null,
     topWords: null,
     definitionWords: null,
     definitionLine: null,
     team: null,
   };
 
-  if (finished) {
-    const top = topWords(scorePlayer(cards, picks));
-    const ids = top.map((word) => word.id);
-    body.topWords = top;
-    body.definitionWords = ids.map((id, i) => (i === 0 ? capWord(id) : id));
-    body.definitionLine = sentenceFromIds(ids);
+  if (phase === 'roundResult' || phase === 'result') {
+    const score = ownScore(cards, picks, phase);
+    body.topWords = score.topWords;
+    body.definitionWords = score.definitionWords;
+    body.definitionLine = score.definitionLine;
   }
 
-  if (everyone) body.team = buildTeam(cards, state.picks);
+  if (everyone) body.team = buildTeam(activeCards(cards), state.picks);
   return body;
+}
+
+function canContinue(state, playerId) {
+  if (!round2) return false;
+  const picks = state.picks[playerId] || {};
+  return answeredCount(picks, activeTotal()) === ROUND_LENGTH && openedRound(state, playerId) < 2;
 }
 
 // 'ok' | 'idempotent' | 'conflict' | 'invalid'
 function validatePick(state, playerId, card, side) {
-  if (!Number.isInteger(card) || card < 1 || card > DECK_LENGTH) return 'invalid';
+  const total = activeTotal();
+  if (!Number.isInteger(card) || card < 1 || card > total) return 'invalid';
   if (side !== 'left' && side !== 'right') return 'invalid';
   const picks = state.picks[playerId] || {};
   const existing = picks[String(card)];
   if (existing === side) return 'idempotent';
   if (existing) return 'conflict';
-  if (card !== answeredCount(picks) + 1) return 'invalid';
+  if (round2 && card > ROUND_LENGTH && openedRound(state, playerId) < 2) return 'invalid';
+  if (card !== answeredCount(picks, total) + 1) return 'invalid';
   return 'ok';
 }
 
 module.exports = {
   PLAYERS,
-  MAX_POINTS,
   DECK_LENGTH,
   ROUND_LENGTH,
   loadDeck,
+  activeTotal,
+  activeCards,
   capWord,
   sentenceFromIds,
   scorePlayer,
+  traitMaxes,
   topWords,
   answeredCount,
   phaseFor,
   publicState,
   validatePick,
   buildTeam,
+  canContinue,
+  gameInfo,
 };
