@@ -150,7 +150,7 @@ function serveFile(res, file) {
     sendEmpty(res, 404);
     return;
   }
-  const cache = ext === '.html' ? 'no-store' : 'public, max-age=86400';
+  const cache = ext === '.html' ? 'no-store' : 'no-cache';
   res.writeHead(200, securityHeaders({
     'Content-Type': type,
     'Content-Length': stat.size,
