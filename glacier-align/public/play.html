@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Glacier Align Test</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23271D21' width='16' height='16'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css?v=2be258e-c2">
+</head>
+<body data-screen="loading" data-weather="whiteout">
+  <div class="sun" aria-hidden="true"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="page">
+    <header class="plaque" id="plaque" hidden>
+      <img class="logo-mark" src="/assets/gmg-logo.png" alt="Glacier Marketing Group">
+      <img class="wordmark" src="/assets/wordmark.png" alt="Glacier">
+      <p class="pron">
+        <span class="rule" aria-hidden="true"></span>
+        <strong>Gla·cier</strong>
+        <span class="divbar" aria-hidden="true">|</span>
+        <em>[glā-sē-er]</em>
+        <span class="rule" aria-hidden="true"></span>
+      </p>
+      <p class="def" id="def">
+        <em class="noun">noun.</em>
+        <span id="def-body"></span>
+      </p>
+    </header>
+    <div class="fog" id="fog" hidden></div>
+
+    <main id="app">
+      <section id="screen-loading" class="sheet" hidden>
+        <p class="kicker">Glacier Align Test</p>
+        <h1>Opening your link</h1>
+      </section>
+
+      <section id="screen-bad" class="sheet" hidden>
+        <p class="kicker">Glacier Align Test</p>
+        <h1>This link isn't recognized</h1>
+        <p class="lede">Use the personal link you were given.</p>
+      </section>
+
+      <section id="screen-offline" class="sheet" hidden>
+        <p class="kicker">Glacier Align Test</p>
+        <h1>Couldn't reach the game</h1>
+        <p class="lede">Check the connection and reload this link.</p>
+      </section>
+
+      <section id="screen-start" class="sheet" hidden>
+        <p class="kicker">Glacier Align Test</p>
+        <h1 class="display">What feels more <em>Glacier</em>?</h1>
+        <p class="lede" id="lede">One round of 30 cards. Each card puts two things side by side: swipe toward the one that feels more like Glacier. Trust your gut.</p>
+        <ul class="stats">
+          <li><strong id="stat-rounds">1</strong><span id="stat-round-word">Round</span></li>
+          <li><strong id="stat-cards">30</strong><span>Cards</span></li>
+          <li><strong>0</strong><span>Skips</span></li>
+        </ul>
+        <p class="section-label">Who's finished</p>
+        <div id="roster" class="roster"></div>
+        <button type="button" class="btn btn-ink" id="start-round1">Start Round 1 <span aria-hidden="true">→</span></button>
+        <p class="fine" id="start-fine">Played privately. Your picks stay hidden until all three of you have finished. No skips, no score, no going back.</p>
+      </section>
+
+      <section id="screen-round2" class="sheet sheet-solo" hidden>
+        <p class="kicker">Round 1 complete</p>
+        <h1 class="display">The snow is <em>thinning</em>.</h1>
+        <p class="lede">Thirty more cards. Same question. Which one feels more like Glacier?</p>
+        <button type="button" class="btn btn-ink" id="start-round2">Start Round 2 <span aria-hidden="true">→</span></button>
+      </section>
+
+      <section id="screen-play" hidden>
+        <div class="play-col">
+          <header class="play-head">
+            <p class="kicker">Glacier Align Test</p>
+            <p class="progress-line">
+              <span id="round-label">Round 1</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <span id="count-label">1/30</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <span id="who-label"></span>
+              <span class="sep" aria-hidden="true">·</span>
+              <span>Private</span>
+            </p>
+            <div class="dashes" id="dashes" aria-hidden="true"></div>
+            <h1 class="prompt">Which feels more <em>Glacier</em>?</h1>
+          </header>
+          <div class="stage">
+            <div class="card-back" aria-hidden="true"></div>
+            <div class="card" id="card">
+              <div class="half half-left" data-side="left">
+                <span class="card-no" id="card-no-left"></span>
+                <p class="opt" id="opt-left"></p>
+                <p class="opt-note" id="note-left" hidden></p>
+                <span class="half-hint">← Swipe left</span>
+              </div>
+              <div class="half half-right" data-side="right">
+                <span class="card-no" id="card-no-right"></span>
+                <p class="opt" id="opt-right"></p>
+                <p class="opt-note" id="note-right" hidden></p>
+                <span class="half-hint">Swipe right →</span>
+              </div>
+              <div class="vs" aria-hidden="true">vs</div>
+              <div class="stamp" id="stamp"><span aria-hidden="true">✓</span> More Glacier</div>
+            </div>
+          </div>
+          <div class="controls">
+            <button type="button" class="arrow arrow-left" id="choose-left" aria-label="Choose the left option">
+              <span aria-hidden="true">←</span>
+            </button>
+            <p class="tap-hint">Swipe or tap a side<br><strong>to pick</strong></p>
+            <button type="button" class="arrow arrow-right" id="choose-right" aria-label="Choose the right option">
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p class="legal">No skips · No score · Answers private</p>
+        </div>
+      </section>
+
+      <section id="screen-result" class="sheet" hidden>
+        <p class="meta" id="result-meta"></p>
+        <h1 class="display">Your Glacier, in <em>five words</em></h1>
+        <ol class="bars" id="bars"></ol>
+        <p class="note">Every swipe adds a point to the two words behind the option you picked. Your top five are the highest totals. Points appear only now, never during play.</p>
+        <button type="button" class="btn btn-ink" id="continue-round" hidden>Start Round 2 <span aria-hidden="true">→</span></button>
+        <button type="button" class="btn btn-blue" id="team-btn">See team alignment <span aria-hidden="true">→</span></button>
+        <p class="fine" id="waiting" hidden></p>
+        <button type="button" class="btn btn-quiet" id="play-again" hidden>Play again</button>
+      </section>
+
+      <section id="screen-team" class="sheet team-sheet" hidden>
+        <p class="meta" id="team-meta">All three finished</p>
+        <div class="team-title-row">
+          <h1 class="display">Team <em>alignment</em></h1>
+          <div class="tabs" id="team-tabs" role="tablist">
+            <button type="button" class="tab on" id="tab-words" role="tab" aria-selected="true">Words</button>
+            <button type="button" class="tab" id="tab-cards" role="tab" aria-selected="false">Cards</button>
+          </div>
+        </div>
+        <div class="team-layout">
+          <div class="pane" id="pane-words"></div>
+          <div class="pane" id="pane-cards" hidden></div>
+        </div>
+        <button type="button" class="replay-link" id="play-again-team" hidden>Play again</button>
+      </section>
+    </main>
+  </div>
+  <div id="replay-sheet" class="replay-sheet" hidden>
+    <p>Start over from card 1? Your current picks are saved.</p>
+    <button type="button" class="btn btn-ink" id="replay-yes">Start over</button>
+    <button type="button" class="btn btn-quiet" id="replay-no">Cancel</button>
+  </div>
+  <p class="toast" id="toast" hidden role="status"></p>
+  <script src="/js/snow.js?v=2be258e-c2"></script>
+  <script src="/js/play.js?v=2be258e-c2"></script>
+</body>
+</html>

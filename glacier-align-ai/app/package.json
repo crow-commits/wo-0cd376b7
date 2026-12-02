@@ -1,0 +1,13 @@
+{
+  "name": "glacier-align",
+  "private": true,
+  "description": "Glacier Align Test, a private three-player swipe game.",
+  "scripts": {
+    "start": "node server/server.js",
+    "mint": "node server/mint-links.js",
+    "test": "node test/playthrough.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

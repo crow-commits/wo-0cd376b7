@@ -1,0 +1,567 @@
+{
+  "title": "Glacier Align Test: 30 cards",
+  "status": "Round 1 deck. One round of 30.",
+  "prepared": "Dec 2, 2026, ET",
+  "notes": "One round, cards 1-30. Each card is a this-or-that pair. Each option has two hidden trait words. trait_counts are how often each word is used in this deck.",
+  "traits": [
+    "powder",
+    "concrete",
+    "fresh",
+    "mysterious",
+    "elevated",
+    "raw",
+    "global",
+    "spectacle",
+    "cult",
+    "street",
+    "artisan",
+    "athletic",
+    "anonymity",
+    "warm",
+    "electric",
+    "culture",
+    "editorial",
+    "intimate",
+    "mainstream",
+    "nocturnal"
+  ],
+  "trait_counts": {
+    "powder": 6,
+    "concrete": 3,
+    "fresh": 8,
+    "mysterious": 4,
+    "elevated": 9,
+    "raw": 7,
+    "global": 3,
+    "spectacle": 9,
+    "cult": 2,
+    "street": 8,
+    "artisan": 4,
+    "athletic": 6,
+    "anonymity": 5,
+    "warm": 12,
+    "electric": 9,
+    "culture": 5,
+    "editorial": 3,
+    "intimate": 7,
+    "mainstream": 7,
+    "nocturnal": 3
+  },
+  "rounds": [
+    {
+      "name": "Round 1",
+      "cards": [
+        {
+          "number": 1,
+          "left": {
+            "name": "Burgers",
+            "traits": [
+              "warm",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "Pizza",
+            "traits": [
+              "culture",
+              "warm"
+            ]
+          }
+        },
+        {
+          "number": 2,
+          "left": {
+            "name": "Red",
+            "traits": [
+              "electric",
+              "spectacle"
+            ]
+          },
+          "right": {
+            "name": "Blue",
+            "traits": [
+              "fresh",
+              "powder"
+            ]
+          }
+        },
+        {
+          "number": 3,
+          "left": {
+            "name": "Limousine",
+            "traits": [
+              "elevated",
+              "spectacle"
+            ]
+          },
+          "right": {
+            "name": "Sports car",
+            "traits": [
+              "electric",
+              "athletic"
+            ]
+          }
+        },
+        {
+          "number": 4,
+          "left": {
+            "name": "Beach",
+            "traits": [
+              "warm",
+              "fresh"
+            ]
+          },
+          "right": {
+            "name": "Mountains",
+            "traits": [
+              "powder",
+              "raw"
+            ]
+          }
+        },
+        {
+          "number": 5,
+          "left": {
+            "name": "Coffee",
+            "traits": [
+              "concrete",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "Tea",
+            "traits": [
+              "intimate",
+              "artisan"
+            ]
+          }
+        },
+        {
+          "number": 6,
+          "left": {
+            "name": "Sunrise",
+            "traits": [
+              "fresh",
+              "mysterious"
+            ]
+          },
+          "right": {
+            "name": "Sunset",
+            "traits": [
+              "warm",
+              "intimate"
+            ]
+          }
+        },
+        {
+          "number": 7,
+          "left": {
+            "name": "Concert",
+            "traits": [
+              "electric",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "Sports game",
+            "traits": [
+              "athletic",
+              "spectacle"
+            ]
+          }
+        },
+        {
+          "number": 8,
+          "left": {
+            "name": "Sneakers",
+            "traits": [
+              "street",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "Boots",
+            "traits": [
+              "raw",
+              "artisan"
+            ]
+          }
+        },
+        {
+          "number": 9,
+          "left": {
+            "name": "City",
+            "traits": [
+              "concrete",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "Countryside",
+            "traits": [
+              "raw",
+              "intimate"
+            ]
+          }
+        },
+        {
+          "number": 10,
+          "left": {
+            "name": "Summer",
+            "traits": [
+              "warm",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "Winter",
+            "traits": [
+              "powder",
+              "mysterious"
+            ]
+          }
+        },
+        {
+          "number": 11,
+          "left": {
+            "name": "Dogs",
+            "traits": [
+              "warm",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "Cats",
+            "traits": [
+              "mysterious",
+              "anonymity"
+            ]
+          }
+        },
+        {
+          "number": 12,
+          "left": {
+            "name": "Tacos",
+            "traits": [
+              "street",
+              "culture"
+            ]
+          },
+          "right": {
+            "name": "Sushi",
+            "traits": [
+              "fresh",
+              "artisan"
+            ]
+          }
+        },
+        {
+          "number": 13,
+          "left": {
+            "name": "Rock",
+            "traits": [
+              "raw",
+              "cult"
+            ]
+          },
+          "right": {
+            "name": "Hip-hop",
+            "traits": [
+              "street",
+              "culture"
+            ]
+          }
+        },
+        {
+          "number": 14,
+          "left": {
+            "name": "Road trip",
+            "traits": [
+              "raw",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "Flight",
+            "traits": [
+              "global",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 15,
+          "left": {
+            "name": "Black",
+            "traits": [
+              "mysterious",
+              "anonymity"
+            ]
+          },
+          "right": {
+            "name": "White",
+            "traits": [
+              "fresh",
+              "editorial"
+            ]
+          }
+        },
+        {
+          "number": 16,
+          "left": {
+            "name": "Steak",
+            "traits": [
+              "warm",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "Lobster",
+            "traits": [
+              "elevated",
+              "fresh"
+            ]
+          }
+        },
+        {
+          "number": 17,
+          "left": {
+            "name": "Movie theater",
+            "traits": [
+              "spectacle",
+              "nocturnal"
+            ]
+          },
+          "right": {
+            "name": "Couch at home",
+            "traits": [
+              "intimate",
+              "warm"
+            ]
+          }
+        },
+        {
+          "number": 18,
+          "left": {
+            "name": "Football",
+            "traits": [
+              "athletic",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "Basketball",
+            "traits": [
+              "athletic",
+              "street"
+            ]
+          }
+        },
+        {
+          "number": 19,
+          "left": {
+            "name": "Hotel",
+            "traits": [
+              "elevated",
+              "global"
+            ]
+          },
+          "right": {
+            "name": "Cabin",
+            "traits": [
+              "intimate",
+              "powder"
+            ]
+          }
+        },
+        {
+          "number": 20,
+          "left": {
+            "name": "Gold",
+            "traits": [
+              "spectacle",
+              "elevated"
+            ]
+          },
+          "right": {
+            "name": "Silver",
+            "traits": [
+              "editorial",
+              "fresh"
+            ]
+          }
+        },
+        {
+          "number": 21,
+          "left": {
+            "name": "Big party",
+            "traits": [
+              "spectacle",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "Small dinner",
+            "traits": [
+              "intimate",
+              "warm"
+            ]
+          }
+        },
+        {
+          "number": 22,
+          "left": {
+            "name": "Snowboard",
+            "traits": [
+              "powder",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "Skis",
+            "traits": [
+              "powder",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 23,
+          "left": {
+            "name": "Night out",
+            "traits": [
+              "nocturnal",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "Night in",
+            "traits": [
+              "intimate",
+              "anonymity"
+            ]
+          }
+        },
+        {
+          "number": 24,
+          "left": {
+            "name": "Fries",
+            "traits": [
+              "mainstream",
+              "street"
+            ]
+          },
+          "right": {
+            "name": "Onion rings",
+            "traits": [
+              "cult",
+              "warm"
+            ]
+          }
+        },
+        {
+          "number": 25,
+          "left": {
+            "name": "Truck",
+            "traits": [
+              "raw",
+              "athletic"
+            ]
+          },
+          "right": {
+            "name": "Convertible",
+            "traits": [
+              "electric",
+              "spectacle"
+            ]
+          }
+        },
+        {
+          "number": 26,
+          "left": {
+            "name": "Vegas",
+            "traits": [
+              "spectacle",
+              "nocturnal"
+            ]
+          },
+          "right": {
+            "name": "New York",
+            "traits": [
+              "concrete",
+              "culture"
+            ]
+          }
+        },
+        {
+          "number": 27,
+          "left": {
+            "name": "Champagne",
+            "traits": [
+              "elevated",
+              "spectacle"
+            ]
+          },
+          "right": {
+            "name": "Beer",
+            "traits": [
+              "warm",
+              "mainstream"
+            ]
+          }
+        },
+        {
+          "number": 28,
+          "left": {
+            "name": "Hoodie",
+            "traits": [
+              "street",
+              "anonymity"
+            ]
+          },
+          "right": {
+            "name": "Suit",
+            "traits": [
+              "editorial",
+              "elevated"
+            ]
+          }
+        },
+        {
+          "number": 29,
+          "left": {
+            "name": "Front row",
+            "traits": [
+              "raw",
+              "electric"
+            ]
+          },
+          "right": {
+            "name": "VIP box",
+            "traits": [
+              "elevated",
+              "anonymity"
+            ]
+          }
+        },
+        {
+          "number": 30,
+          "left": {
+            "name": "Ice cream",
+            "traits": [
+              "fresh",
+              "mainstream"
+            ]
+          },
+          "right": {
+            "name": "Cake",
+            "traits": [
+              "warm",
+              "artisan"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
