@@ -2,7 +2,7 @@
 
 A private, phone-first swipe game for three people at Glacier Marketing Group. Each card is a this-or-that. You swipe toward whichever side feels more like Glacier. There is no skip, no undo, and no score while you play.
 
-This release plays Round 1 only: cards 1–30. Round 2 (cards 31–60) is still in `cards.json` and in the server, and stays off unless `ALIGN_ROUND2=1`. Each option carries two hidden trait words. A pick gives one point to each of that option's traits. The point scale is counted from the cards actually in play, not a flat 12. Finishing a round shows that player's top five immediately. The team view opens when all three have finished every round that is switched on. An optional `note` on an option is shown under the label when present; none are filled in yet.
+The deck in `cards.json` is one round of 30 cards. Each option carries two hidden trait words. A pick gives one point to each of that option's traits, and the bar maximum is how often that word is used in the cards being played. Finishing the round shows that player's top five. The team view opens when all three have finished. `ALIGN_ROUND2` stays in the server, default off. It deals a second round only when the deck file contains one. An optional `note` on an option is shown under the label when present; none are filled in yet.
 
 ## Run
 
@@ -33,7 +33,7 @@ Open a link on a phone, or on a computer for the team view. Refreshing resumes t
 | `ALIGN_LINKS_PATH` | Where the three links are written. Defaults to `glacier-align/data/links.txt`. |
 | `ALIGN_BASE_URL` | Origin printed in the links, with no trailing slash. Defaults to `http://127.0.0.1:$PORT`. Set this to the URL phones can actually open. |
 | `ALIGN_RESET_SECRET` | Long random secret for the admin reset. If unset, reset is disabled. |
-| `ALIGN_ROUND2` | Set to `1` to deal cards 31–60 after Round 1. Default is off. |
+| `ALIGN_ROUND2` | Set to `1` to deal a second round when the deck file has one. Default is off. This deck does not. |
 
 `data/` is gitignored. Tokens and picks must stay out of the repo. Do not commit the secret.
 

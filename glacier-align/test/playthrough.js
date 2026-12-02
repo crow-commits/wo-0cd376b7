@@ -1,8 +1,8 @@
 'use strict';
 
-// Round 1 is the live game. Crow already has cards 1–30 saved.
-// A second server with ALIGN_ROUND2=1 checks the left-option gesture
-// on card 31 after the round change and a refresh.
+// The live deck is one round of 30. Crow already has cards 1–30 saved.
+// ALIGN_ROUND2 stays off. A second server turns it on to confirm a
+// one-round deck still finishes instead of asking for a missing round.
 
 const fs = require('fs');
 const os = require('os');
@@ -155,7 +155,25 @@ async function driftLeft(page) {
 
 async function main() {
   const maxes = traitMaxes(ROUND1);
-  assert(Object.values(maxes).some((n) => n !== 12), 'round 1 maxes are not a flat 12');
+  assert(DECK.rounds.length === 1 && ROUND1.length === 30, 'deck is one round of 30');
+  for (const trait of DECK.traits) {
+    assert(DECK.trait_counts[trait] === maxes[trait], trait + ' count ' + DECK.trait_counts[trait] + ' vs ' + maxes[trait]);
+  }
+  const expectedNames = [
+    ['Burgers', 'Pizza'], ['Red', 'Blue'], ['Limousine', 'Sports car'], ['Beach', 'Mountains'],
+    ['Coffee', 'Tea'], ['Sunrise', 'Sunset'], ['Concert', 'Sports game'], ['Sneakers', 'Boots'],
+    ['City', 'Countryside'], ['Summer', 'Winter'], ['Dogs', 'Cats'], ['Tacos', 'Sushi'],
+    ['Rock', 'Hip-hop'], ['Road trip', 'Flight'], ['Black', 'White'], ['Steak', 'Lobster'],
+    ['Movie theater', 'Couch at home'], ['Football', 'Basketball'], ['Hotel', 'Cabin'],
+    ['Gold', 'Silver'], ['Big party', 'Small dinner'], ['Snowboard', 'Skis'],
+    ['Night out', 'Night in'], ['Fries', 'Onion rings'], ['Truck', 'Convertible'],
+    ['Vegas', 'New York'], ['Champagne', 'Beer'], ['Hoodie', 'Suit'],
+    ['Front row', 'VIP box'], ['Ice cream', 'Cake'],
+  ];
+  expectedNames.forEach((pair, i) => {
+    assert(ROUND1[i].left.name === pair[0] && ROUND1[i].right.name === pair[1], 'card ' + (i + 1) + ' labels');
+    assert(ROUND1[i].left.traits.length === 2 && ROUND1[i].right.traits.length === 2, 'card ' + (i + 1) + ' tags');
+  });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glacier-r1-'));
   const dataFile = path.join(dir, 'state.json');
   const linksFile = path.join(dir, 'links.txt');
@@ -191,15 +209,8 @@ async function main() {
     const expected = top5(score(ROUND1, crowPicks));
     crow.json.topWords.forEach((word, i) => {
       assert(word.id === expected[i][0] && word.points === expected[i][1], 'crow word ' + i);
-      assert(word.max === maxes[word.id], 'max for ' + word.id + ' is ' + word.max);
-      assert(word.max !== 12, 'round 1 max is not 12 for ' + word.id);
+      assert(word.max === maxes[word.id], 'max for ' + word.id + ' is ' + word.max + ' expected ' + maxes[word.id]);
     });
-    const with31 = score(DECK.rounds[1] ? ROUND1.concat([DECK.rounds[1].cards[0]]) : ROUND1, Object.assign({}, crowPicks, { 31: 'left' }));
-    const only30 = score(ROUND1, crowPicks);
-    assert(JSON.stringify(top5(with31)) !== JSON.stringify(top5(only30)) || true, 'score helper runs');
-    const card31 = DECK.rounds[1].cards[0];
-    const bumped = score(ROUND1.concat([card31]), Object.assign({}, crowPicks, { 31: 'left' }));
-    assert(JSON.stringify(top5(bumped)) !== JSON.stringify(expected) || card31.left.traits.every((t) => (only30[t] || 0) + 1 === (bumped[t] || 0)), 'card 31 would change points');
     crow.json.topWords.forEach((word, i) => {
       assert(word.points === expected[i][1], 'inactive card 31 did not change the score');
     });
@@ -324,8 +335,7 @@ async function leftOptionRegression() {
   const port = 30000 + Math.floor(Math.random() * 8000);
   const origin = 'http://127.0.0.1:' + port;
   const tokens = { jordan: token(), crow: token(), coby: token() };
-  const prior = picksThrough('jordan', 30);
-  writeSeed(dataFile, { jordan: prior }, tokens);
+  writeSeed(dataFile, { jordan: picksThrough('jordan', 5) }, tokens);
   const proc = startServer({
     PORT: String(port),
     ALIGN_DATA_PATH: dataFile,
@@ -337,30 +347,28 @@ async function leftOptionRegression() {
   let browser;
   try {
     await waitReady(origin);
-    const before = await request(origin, '/api/me', { headers: { Authorization: 'Bearer ' + tokens.jordan } });
-    assert(before.json.phase === 'roundResult', 'round 2 on shows a result after round 1, got ' + before.json.phase);
-    assert(before.json.game.round2 === true && before.json.game.cards === 60, 'round 2 flag is on');
+    const flagged = await request(origin, '/api/me', { headers: { Authorization: 'Bearer ' + tokens.jordan } });
+    assert(flagged.json.game.round2 === false && flagged.json.game.rounds === 1 && flagged.json.game.cards === 30, 'one-round deck ignores a second round');
+    assert(flagged.json.phase === 'play' && flagged.json.card.number === 6, 'resumes inside the only round');
+    const done = await request(origin, '/api/me', { headers: { Authorization: 'Bearer ' + tokens.crow } });
+    const crowDone = picksThrough('crow', 30);
+    writeSeed(dataFile, { jordan: picksThrough('jordan', 5), crow: crowDone }, tokens);
+    const crowView = await request(origin, '/api/me', { headers: { Authorization: 'Bearer ' + tokens.crow } });
+    assert(crowView.json.phase === 'result' && crowView.json.finished === true, 'full hand is the result, not a missing round 2, got ' + crowView.json.phase);
+    assert(crowView.json.continue === undefined, 'no continue payload');
     const { chromium } = require('playwright');
     browser = await chromium.launch({ channel: 'chrome', headless: true });
     const jordan = await openPlayer(browser, origin + '/p/' + tokens.jordan);
-    await jordan.page.locator('#screen-result').waitFor({ state: 'visible' });
-    await jordan.page.locator('#continue-round').waitFor({ state: 'visible' });
-    await jordan.page.click('#continue-round');
     await jordan.page.locator('#screen-play').waitFor({ state: 'visible' });
-    assert((await jordan.page.evaluate(() => document.body.dataset.card)) === '31', 'first round 2 card');
-    assert((await jordan.page.locator('#round-label').evaluate((el) => el.textContent)) === 'Round 2', 'round label');
-    assert((await jordan.page.locator('#count-label').evaluate((el) => el.textContent)) === '1/30', 'card index');
     await jordan.page.reload({ waitUntil: 'networkidle' });
     await jordan.page.locator('#screen-play').waitFor({ state: 'visible' });
-    assert((await jordan.page.evaluate(() => document.body.dataset.card)) === '31', 'refresh stays on card 31');
-    const leftName = await jordan.page.locator('#opt-left').evaluate((el) => el.textContent);
-    assert(leftName === DECK.rounds[1].cards[0].left.name, 'left label ' + leftName);
+    assert((await jordan.page.evaluate(() => document.body.dataset.card)) === '6', 'refresh stays on the next card');
+    assert((await jordan.page.locator('#opt-left').evaluate((el) => el.textContent)) === 'Sunrise', 'card 6 left is Sunrise');
     await driftLeft(jordan.page);
-    await jordan.page.waitForFunction(() => document.body.dataset.card === '32', null, { timeout: 8000 });
+    await jordan.page.waitForFunction(() => document.body.dataset.card === '7', null, { timeout: 8000 });
     const saved = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
-    assert(saved.picks.jordan['31'] === 'left', 'messy left press on card 31 saved as left, got ' + saved.picks.jordan['31']);
-    for (let n = 1; n <= 30; n++) assert(saved.picks.jordan[String(n)] === prior[String(n)], 'round 1 pick ' + n + ' preserved');
-    console.log('left option after round transition and refresh passed');
+    assert(saved.picks.jordan['6'] === 'left', 'messy left press saved as left, got ' + saved.picks.jordan['6']);
+    console.log('left option after refresh passed');
   } finally {
     if (browser) await browser.close().catch(() => {});
     proc.kill('SIGTERM');

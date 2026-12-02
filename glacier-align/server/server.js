@@ -204,7 +204,7 @@ async function handleApi(req, res, url) {
     let payload = null;
     await withLock(() => {
       const fresh = currentState();
-      if (!canContinue(fresh, playerId)) {
+      if (!canContinue(cards, fresh, playerId)) {
         status = 400;
         payload = { error: 'invalid' };
         return;
@@ -243,7 +243,7 @@ async function handleApi(req, res, url) {
     let payload = null;
     await withLock(() => {
       const fresh = currentState();
-      const verdict = validatePick(fresh, playerId, card, side);
+      const verdict = validatePick(cards, fresh, playerId, card, side);
       if (verdict === 'invalid') {
         status = 400;
         payload = { error: 'invalid' };

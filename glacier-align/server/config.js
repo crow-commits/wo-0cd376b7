@@ -1,7 +1,7 @@
 'use strict';
 
-// The one switch for this release. Round 2 (cards 31–60) stays in the deck
-// and in the game code, but it is off unless ALIGN_ROUND2=1.
+// The one switch. Off unless ALIGN_ROUND2=1. A second round is dealt only
+// when this is on and the deck file actually contains those cards.
 module.exports = {
   round2: process.env.ALIGN_ROUND2 === '1',
 };

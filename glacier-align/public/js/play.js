@@ -177,10 +177,11 @@
     return 'opt';
   }
 
-  function renderDashes(index) {
+  function renderDashes(index, total) {
     var root = $('dashes');
     clearNode(root);
-    for (var i = 1; i <= 30; i++) {
+    var n = total || 30;
+    for (var i = 1; i <= n; i++) {
       var mark = document.createElement('i');
       if (i < index) mark.className = 'on';
       else if (i === index) mark.className = 'now';
@@ -214,7 +215,7 @@
     var label = 'Left, ' + info.left + '. Right, ' + info.right + '.';
     card.setAttribute('aria-label', label);
     document.body.dataset.card = String(info.number);
-    renderDashes(info.index);
+    renderDashes(info.index, info.of);
     card.style.transition = 'none';
     card.style.transform = '';
     card.style.opacity = '0';
@@ -551,7 +552,7 @@
   function showTeam() {
     if (!model || !model.allFinished || !model.team) return;
     stopPoll();
-    setWeather('clear', 60);
+    setWeather('clear', model.total || model.answered);
     showDefinition(model.team.definitionLine, true);
     var game = model.game;
     $('team-meta').textContent = game.rounds === 1
