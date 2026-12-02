@@ -26,13 +26,21 @@
     return parts[1];
   }
 
+  // A request that never answers used to leave busy=true forever: the card had
+  // already flown off, every later swipe was ignored, and nothing was shown.
+  // Give every call a deadline so the normal error paths (resync + toast) run.
+  var REQUEST_TIMEOUT_MS = 8000;
+
   function api(path, options) {
     var headers = { Authorization: 'Bearer ' + token };
     if (options && options.body) headers['Content-Type'] = 'application/json';
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, REQUEST_TIMEOUT_MS) : 0;
     return fetch(path, {
       method: options && options.method ? options.method : 'GET',
       headers: headers,
       body: options && options.body ? JSON.stringify(options.body) : undefined,
+      signal: ctl ? ctl.signal : undefined,
     }).then(function (res) {
       if (res.status === 404) {
         var missing = new Error('missing');
@@ -49,6 +57,18 @@
         }
         return data;
       });
+    }).then(function (data) {
+      clearTimeout(timer);
+      return data;
+    }, function (err) {
+      clearTimeout(timer);
+      if (err && err.name === 'AbortError') {
+        var late = new Error('timeout');
+        late.status = 0;
+        late.timeout = true;
+        throw late;
+      }
+      throw err;
     });
   }
 
@@ -799,13 +819,26 @@
   $('play-again').addEventListener('click', openReplay);
   $('play-again-team').addEventListener('click', openReplay);
   $('replay-no').addEventListener('click', function () { $('replay-sheet').hidden = true; });
+  function startedOver() { location.replace(location.pathname); }
+  function replayFailed(message) {
+    $('replay-yes').disabled = false;
+    showToast(message);
+  }
   $('replay-yes').addEventListener('click', function () {
     $('replay-yes').disabled = true;
-    api('/api/reset-me', { method: 'POST', body: {} }).then(function () {
-      location.replace(location.pathname);
-    }).catch(function (err) {
-      $('replay-yes').disabled = false;
-      showToast(err.status === 403 ? 'Play again is not available on this link.' : 'Could not start over. Try again.');
+    api('/api/reset-me', { method: 'POST', body: {} }).then(startedOver).catch(function (err) {
+      if (err.status === 403) {
+        replayFailed('Play again is not available on this link.');
+        return;
+      }
+      // The reset may have landed even though the reply did not. Ask the server
+      // before offering a retry, so a second tap does not add an empty history entry.
+      api('/api/me').then(function (fresh) {
+        if (fresh && fresh.answered === 0) startedOver();
+        else replayFailed('Could not start over. Try again.');
+      }).catch(function () {
+        replayFailed('Could not start over. Try again.');
+      });
     });
   });
   $('continue-round').addEventListener('click', function () {
