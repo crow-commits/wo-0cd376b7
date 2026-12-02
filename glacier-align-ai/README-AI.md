@@ -26,3 +26,5 @@ describing Glacier as a marketing company, each with a one-line reason.
 
 Run: `./run.sh start|stop|status|restart-server`. Test: `python3 test/ai_drive.py <base-url> <shot-prefix>`.
 Bench: `node bench.js <model> left|right|mix [n]`.
+
+* Shared link: the site root (or `/play`) is a name picker. After choosing a name the player enters a 4-digit PIN. The server returns that player's token only when the PIN is right, then the existing game flow runs. Sessions are remembered in the browser; Not you? Switch forgets them. Personal `/p/<token>` links still work. Play again stays Crow-only. Wrong PINs are rate-limited (5 tries, then a 5-minute lockout). Only salted hashes are stored in state.

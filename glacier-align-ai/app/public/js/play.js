@@ -80,7 +80,7 @@
   }
 
   function setScreen(name) {
-    ['loading', 'bad', 'offline', 'start', 'round2', 'play', 'result', 'team', 'ai'].forEach(function (id) {
+    ['loading', 'bad', 'offline', 'start', 'round2', 'play', 'result', 'team', 'ai', 'who', 'pin'].forEach(function (id) {
       var node = $('screen-' + id);
       if (node) node.hidden = id !== name;
     });
@@ -91,6 +91,7 @@
     document.body.dataset.screen = name;
     document.body.dataset.ready = '1';
     syncReplay();
+    syncSwitch();
   }
 
   function clarityFor(answered, weather) {
@@ -984,17 +985,265 @@ function showBlocked(which) {
   if (mark) mark.addEventListener('load', sizeFog);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeFog);
 
-  token = tokenFromPath();
-  if (!token) {
-    showBlocked('bad');
-  } else {
+  var SESSION_KEY = 'glacier-align-ai-session';
+  var whoPlayers = [];
+  var pinTarget = null;
+  var pinDigits = '';
+  var pinBusy = false;
+
+  function isSharedEntry() {
+    var parts = location.pathname.split('/').filter(Boolean);
+    return parts.length === 0 || (parts.length === 1 && (parts[0] === 'play' || parts[0] === 'index.html'));
+  }
+
+  function readSession() {
+    try {
+      var data = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (data && typeof data.token === 'string' && data.token.length >= 22) return data;
+    } catch (err) {}
+    return null;
+  }
+
+  function writeSession(data) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ token: data.token, id: data.id, name: data.name }));
+    } catch (err) {}
+  }
+
+  function clearSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (err) {}
+  }
+
+  function syncSwitch() {
+    var btn = $('switch-player');
+    if (!btn) return;
+    var screen = document.body.dataset.screen;
+    var hide = !isSharedEntry() || !token || screen === 'who' || screen === 'pin' || screen === 'loading' || screen === 'bad' || screen === 'offline';
+    btn.hidden = hide;
+  }
+
+  function publicApi(path, options) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, REQUEST_TIMEOUT_MS) : 0;
+    var headers = {};
+    if (options && options.body) headers['Content-Type'] = 'application/json';
+    return fetch(path, {
+      method: options && options.method ? options.method : 'GET',
+      headers: headers,
+      body: options && options.body ? JSON.stringify(options.body) : undefined,
+      signal: ctl ? ctl.signal : undefined,
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = text ? JSON.parse(text) : null;
+        clearTimeout(timer);
+        if (!res.ok) {
+          var err = new Error('bad');
+          err.status = res.status;
+          err.body = data;
+          throw err;
+        }
+        return data;
+      });
+    }).then(function (data) {
+      clearTimeout(timer);
+      return data;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function startGame() {
     setScreen('loading');
     window.GlacierSnow.setClarity(0);
     api('/api/me').then(function (data) {
       model = data;
       render();
     }).catch(function (err) {
+      if (isSharedEntry()) {
+        clearSession();
+        token = '';
+        showWho();
+        return;
+      }
       showBlocked(err.status === 404 ? 'bad' : 'offline');
     });
+  }
+
+  function showWho() {
+    stopAiPoll();
+    stopHoldLines();
+    stopPoll();
+    token = '';
+    model = null;
+    pinTarget = null;
+    pinDigits = '';
+    setWeather('whiteout', 0);
+    if (plaque) plaque.hidden = true;
+    if (fog) fog.hidden = true;
+    setScreen('who');
+    window.GlacierSnow.setClarity(0);
+    var list = $('who-list');
+    function draw(players) {
+      clearNode(list);
+      players.forEach(function (person) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn who-btn';
+        btn.textContent = person.name;
+        btn.addEventListener('click', function () { showPin(person); });
+        list.appendChild(btn);
+      });
+    }
+    if (whoPlayers.length) draw(whoPlayers);
+    else {
+      publicApi('/api/players').then(function (data) {
+        whoPlayers = (data && data.players) || [];
+        draw(whoPlayers);
+      }).catch(function () {
+        showToast('Could not load names. Reload this page.');
+      });
+    }
+  }
+
+  function renderPinDots() {
+    var dots = $('pin-dots').children;
+    for (var i = 0; i < 4; i++) dots[i].classList.toggle('on', i < pinDigits.length);
+    $('pin-input').value = pinDigits;
+  }
+
+  function setPinMessage(text, kind) {
+    var node = $('pin-msg');
+    if (!text) {
+      node.hidden = true;
+      node.textContent = '';
+      node.removeAttribute('data-kind');
+      return;
+    }
+    node.hidden = false;
+    node.textContent = text;
+    node.setAttribute('data-kind', kind || 'error');
+  }
+
+  function setPadDisabled(on) {
+    Array.prototype.forEach.call($('pin-pad').querySelectorAll('button'), function (btn) {
+      btn.disabled = !!on;
+    });
+  }
+
+  function showPin(person) {
+    pinTarget = person;
+    pinDigits = '';
+    pinBusy = false;
+    setPinMessage('');
+    setPadDisabled(false);
+    $('pin-title').textContent = 'Hi, ' + person.name + '.';
+    $('pin-lede').textContent = 'Enter your 4-digit PIN.';
+    renderPinDots();
+    setWeather('whiteout', 0);
+    if (plaque) plaque.hidden = true;
+    setScreen('pin');
+    window.GlacierSnow.setClarity(0);
+  }
+
+  function lockMessage(seconds) {
+    var mins = Math.max(1, Math.ceil((seconds || 0) / 60));
+    if ((seconds || 0) < 60) return 'Too many tries. Try again in ' + Math.max(1, seconds) + ' seconds.';
+    return 'Too many tries. Try again in ' + mins + ' minute' + (mins === 1 ? '' : 's') + '.';
+  }
+
+  function submitPin() {
+    if (pinBusy || !pinTarget) return;
+    if (pinDigits.length !== 4) {
+      setPinMessage('Enter all four digits.');
+      return;
+    }
+    pinBusy = true;
+    setPadDisabled(true);
+    publicApi('/api/enter', { method: 'POST', body: { id: pinTarget.id, pin: pinDigits } }).then(function (data) {
+      pinDigits = '';
+      renderPinDots();
+      writeSession(data);
+      token = data.token;
+      startGame();
+    }).catch(function (err) {
+      pinBusy = false;
+      pinDigits = '';
+      renderPinDots();
+      var body = err && err.body;
+      if (err && err.status === 429 && body && body.error === 'locked') {
+        setPinMessage(lockMessage(body.retryAfter), 'lock');
+        setPadDisabled(true);
+        return;
+      }
+      setPadDisabled(false);
+      if (err && err.status === 401) setPinMessage('Wrong PIN');
+      else setPinMessage('Could not check that PIN. Try again.');
+    });
+  }
+
+  function typePin(key) {
+    if (pinBusy) return;
+    if (key === 'del') {
+      pinDigits = pinDigits.slice(0, -1);
+      setPinMessage('');
+      renderPinDots();
+      return;
+    }
+    if (key === 'go') {
+      submitPin();
+      return;
+    }
+    if (!/^\d$/.test(key) || pinDigits.length >= 4) return;
+    pinDigits += key;
+    setPinMessage('');
+    renderPinDots();
+    if (pinDigits.length === 4) submitPin();
+  }
+
+  $('pin-pad').addEventListener('click', function (event) {
+    var btn = event.target.closest('button');
+    if (!btn || !btn.getAttribute('data-k')) return;
+    typePin(btn.getAttribute('data-k'));
+  });
+  $('pin-input').addEventListener('input', function () {
+    var next = $('pin-input').value.replace(/\D/g, '').slice(0, 4);
+    if (pinBusy) {
+      $('pin-input').value = pinDigits;
+      return;
+    }
+    pinDigits = next;
+    renderPinDots();
+    if (pinDigits.length === 4) submitPin();
+  });
+  $('pin-dots').addEventListener('click', function () { $('pin-input').focus(); });
+  $('pin-back').addEventListener('click', function () {
+    pinDigits = '';
+    pinTarget = null;
+    showWho();
+  });
+  $('switch-player').addEventListener('click', function () {
+    clearSession();
+    token = '';
+    model = null;
+    stopAiPoll();
+    stopHoldLines();
+    stopPoll();
+    showWho();
+  });
+
+  if (tokenFromPath()) {
+    token = tokenFromPath();
+    startGame();
+  } else if (isSharedEntry()) {
+    var existing = readSession();
+    if (existing) {
+      token = existing.token;
+      startGame();
+    } else {
+      showWho();
+    }
+  } else {
+    showBlocked('bad');
   }
 })();

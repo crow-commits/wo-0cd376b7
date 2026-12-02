@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { PLAYERS, loadDeck, publicState, validatePick, canContinue, answeredCount, activeTotal } = require('./game');
+const pin = require('./pin');
 const ai = require('./ai');
 const { canSelfReset } = require('./config');
 const {
@@ -229,6 +230,71 @@ function currentState() {
 }
 
 async function handleApi(req, res, url) {
+  if (url.pathname === '/api/players' && req.method === 'GET') {
+    send(res, 200, {
+      players: PLAYERS.map((player) => ({ id: player.id, name: player.name })),
+    });
+    return;
+  }
+
+  if (url.pathname === '/api/enter' && req.method === 'POST') {
+    let body;
+    try {
+      body = JSON.parse(await readBody(req, 2048) || '{}');
+    } catch (err) {
+      send(res, 400, { error: 'invalid' });
+      return;
+    }
+    const id = body && typeof body.id === 'string' ? body.id.trim() : '';
+    const code = pin.normalizePin(body && body.pin);
+    const person = PLAYERS.find((player) => player.id === id);
+    if (!person || !code) {
+      send(res, 400, { error: 'invalid' });
+      return;
+    }
+    let status = 401;
+    let payload = { error: 'wrong' };
+    await withLock(() => {
+      const fresh = currentState();
+      const record = fresh.pin && fresh.pin[id];
+      if (!record) {
+        status = 503;
+        payload = { error: 'unavailable' };
+        return;
+      }
+      const lock = pin.lockStatus(fresh, id);
+      if (lock.locked) {
+        status = 429;
+        payload = { error: 'locked', retryAfter: lock.retryAfter };
+        return;
+      }
+      if (!pin.verifyPin(record, code)) {
+        const after = pin.recordFail(fresh, id);
+        writeAtomic(DATA, fresh);
+        if (after.locked) {
+          status = 429;
+          payload = { error: 'locked', retryAfter: after.retryAfter };
+        } else {
+          status = 401;
+          payload = { error: 'wrong' };
+        }
+        return;
+      }
+      pin.recordSuccess(fresh, id);
+      writeAtomic(DATA, fresh);
+      const token = fresh.tokens && fresh.tokens[id];
+      if (typeof token !== 'string' || token.length < 22) {
+        status = 503;
+        payload = { error: 'unavailable' };
+        return;
+      }
+      status = 200;
+      payload = { token: token, id: person.id, name: person.name };
+    });
+    send(res, status, payload);
+    return;
+  }
+
   if (url.pathname === '/api/admin/reset' && req.method === 'POST') {
     const header = req.headers['x-reset-secret'];
     if (!RESET_SECRET || !secretsMatch(header, RESET_SECRET)) {
@@ -433,8 +499,8 @@ function handle(req, res) {
     return;
   }
 
-  if (url.pathname === '/' || url.pathname === '/index.html') {
-    serveFile(res, path.join(PUBLIC, 'index.html'));
+  if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/play') {
+    serveFile(res, path.join(PUBLIC, 'play.html'));
     return;
   }
 

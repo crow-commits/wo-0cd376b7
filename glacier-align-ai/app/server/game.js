@@ -7,9 +7,12 @@
 
 const { round2, canSelfReset } = require('./config');
 
-// AI test version: one player only.
+// AI test version: Crow, Jordan and Coby. Tokens are minted on boot for any
+// new id; existing tokens (including crow-test) are left alone.
 const PLAYERS = [
   { id: 'crow-test', name: 'Crow', initials: 'C' },
+  { id: 'jordan', name: 'Jordan', initials: 'J' },
+  { id: 'coby', name: 'Coby', initials: 'Co' },
 ];
 
 const ROUND_LENGTH = 30;

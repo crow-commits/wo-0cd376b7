@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>Glacier Align Test</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23271D21' width='16' height='16'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/css/app.css?v=ai-2">
+  <link rel="stylesheet" href="/css/app.css?v=ai-3">
 </head>
 <body data-screen="loading" data-weather="whiteout">
   <div class="sun" aria-hidden="true"></div>
@@ -29,8 +29,48 @@
       </p>
     </header>
     <div class="fog" id="fog" hidden></div>
+    <button type="button" class="switch-link" id="switch-player" hidden>Not you? Switch</button>
 
     <main id="app">
+      <section id="screen-who" hidden>
+        <div class="who-sheet">
+          <img class="ai-hold-wordmark who-wordmark" src="/assets/wordmark.png" alt="Glacier">
+          <p class="kicker">Glacier Align Test</p>
+          <h1 class="display">Who&rsquo;s playing?</h1>
+          <p class="lede">Tap your name, then enter your PIN.</p>
+          <div class="who-list" id="who-list"></div>
+        </div>
+      </section>
+
+      <section id="screen-pin" hidden>
+        <div class="who-sheet">
+          <p class="kicker">Glacier Align Test</p>
+          <h1 class="display" id="pin-title">Enter your PIN</h1>
+          <p class="lede" id="pin-lede">Four digits, just for you.</p>
+          <div class="pin-dots" id="pin-dots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <label class="visually-hidden" for="pin-input">Four-digit PIN</label>
+          <input id="pin-input" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" enterkeyhint="done">
+          <p class="pin-msg" id="pin-msg" hidden role="alert"></p>
+          <div class="pin-pad" id="pin-pad">
+            <button type="button" data-k="1">1</button>
+            <button type="button" data-k="2">2</button>
+            <button type="button" data-k="3">3</button>
+            <button type="button" data-k="4">4</button>
+            <button type="button" data-k="5">5</button>
+            <button type="button" data-k="6">6</button>
+            <button type="button" data-k="7">7</button>
+            <button type="button" data-k="8">8</button>
+            <button type="button" data-k="9">9</button>
+            <button type="button" data-k="del" class="pin-del" aria-label="Delete">Del</button>
+            <button type="button" data-k="0">0</button>
+            <button type="button" data-k="go" class="pin-go" aria-label="Continue">OK</button>
+          </div>
+          <button type="button" class="replay-link" id="pin-back">Back to names</button>
+        </div>
+      </section>
+
       <section id="screen-loading" class="sheet" hidden>
         <p class="kicker">Glacier Align Test</p>
         <h1>Opening your link</h1>
@@ -167,7 +207,7 @@
     <button type="button" class="btn btn-quiet" id="replay-no">Cancel</button>
   </div>
   <p class="toast" id="toast" hidden role="status"></p>
-  <script src="/js/snow.js?v=ai-2"></script>
-  <script src="/js/play.js?v=ai-2"></script>
+  <script src="/js/snow.js?v=ai-3"></script>
+  <script src="/js/play.js?v=ai-3"></script>
 </body>
 </html>
